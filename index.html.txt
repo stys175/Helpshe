@@ -1,0 +1,3698 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>График и Доход — Учёт времени и заработка (zł)</title>
+
+  <!-- Обязательные мета-теги для установки на экран «Домой» в iOS Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="График и Доход" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="График и Доход" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- Динамические иконки и манифест (генерируются через offscreen canvas при загрузке) -->
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="" />
+  <link id="dynamic-manifest" rel="manifest" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      padding-left: var(--sal);
+      padding-right: var(--sar);
+      padding-bottom: calc(1rem + var(--sab));
+    }
+
+    .safe-header {
+      padding-top: var(--sat);
+    }
+
+    .safe-modal {
+      padding-top: calc(0.75rem + var(--sat));
+      padding-bottom: calc(0.75rem + var(--sab));
+      padding-left: calc(0.75rem + var(--sal));
+      padding-right: calc(0.75rem + var(--sar));
+    }
+
+    .safe-toast {
+      bottom: calc(1rem + var(--sab));
+      right: calc(1rem + var(--sar));
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Предотвращение авто-зума в iOS Safari при фокусе на полях ввода */
+    @media screen and (max-width: 768px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- ==================== ШАПКА ПРИЛОЖЕНИЯ С УЧЁТОМ SAFE-AREA iOS ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 safe-header">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Логотип + Кнопка/бейдж установки на экран «Домой» -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <img id="headerAppLogo" src="" alt="zł" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-lg shadow-emerald-500/20 border border-emerald-500/40 shrink-0 object-cover" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-extrabold text-sm sm:text-lg leading-tight tracking-tight truncate">График и Доход</h1>
+            <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-extrabold shrink-0">zł</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden xl:block">Чистый доход в zł, поминутный график, дорога и свободные окна</p>
+        </div>
+
+        <!-- Кнопка «📲 На экран «Домой»» или бейдж «✓ На рабочем столе» -->
+        <button id="headerInstallBtn" onclick="openInstallModal()"
+          class="ml-1 sm:ml-2 px-2.5 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-extrabold text-xs shadow-md shadow-emerald-500/25 transition flex items-center gap-1.5 shrink-0">
+          <span>📲</span>
+          <span>На экран «Домой»</span>
+        </button>
+      </div>
+
+      <!-- Навигация для десктопа -->
+      <nav class="hidden lg:flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/70">
+        <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">
+          Календарь и день
+        </button>
+        <button onclick="switchTab('rates')" data-tab="rates" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">
+          Рабочая схема
+        </button>
+        <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">
+          Итоги и аналитика
+        </button>
+      </nav>
+
+      <!-- Правые кнопки: Очистка примеров и Настройки -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="clearDemoBtn" onclick="openConfirmClearModal()" title="Удалить стартовые примеры"
+          class="hidden px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition">
+          <span class="hidden sm:inline">Очистить примеры</span>
+          <span class="sm:hidden">Демо ✕</span>
+        </button>
+
+        <button onclick="openSettingsModal()" title="Настройки дня и резервные копии"
+          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Мобильная навигация -->
+    <div class="lg:hidden grid grid-cols-3 border-t border-slate-800 bg-slate-900">
+      <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn-mobile py-2.5 text-xs font-semibold text-center border-b-2 transition">
+        Календарь и день
+      </button>
+      <button onclick="switchTab('rates')" data-tab="rates" class="nav-btn-mobile py-2.5 text-xs font-medium text-center border-b-2 transition">
+        Рабочая схема
+      </button>
+      <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-btn-mobile py-2.5 text-xs font-medium text-center border-b-2 transition">
+        Итоги и аналитика
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== ПЛАШКА-ПОДСКАЗКА ДЛЯ SAFARI (ЕСЛИ ЕЩЁ НЕ УСТАНОВЛЕНО НА ЭКРАН «ДОМОЙ») ==================== -->
+  <div id="safariInstallBanner" class="hidden bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 border-b border-emerald-500/30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="text-lg shrink-0">🧭</span>
+        <p class="text-xs sm:text-sm text-emerald-100 leading-snug">
+          <strong class="text-emerald-300">Safari на iPhone / iPad:</strong> нажмите <span class="font-bold text-white">«Поделиться» ↑</span> и выберите <span class="font-bold text-white">«На экран „Домой“»</span> для запуска как отдельного приложения.
+        </p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openInstallModal()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+          Инструкция
+        </button>
+        <button onclick="dismissInstallBanner()" title="Скрыть" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ОСНОВНОЙ КОНТЕНТ ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== РАЗДЕЛ 1: КАЛЕНДАРЬ И ДЕНЬ ==================== -->
+    <section id="tab-calendar" class="tab-section animate-fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- ЛЕВАЯ КОЛОНКА: КАЛЕНДАРЬ МЕСЯЦА -->
+        <div class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 shadow-xl p-4 sm:p-5">
+          <!-- Навигация месяца -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeMonth(-1)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" aria-label="Предыдущий месяц">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <h2 id="calendarMonthTitle" class="text-base sm:text-xl font-extrabold min-w-[165px] text-center capitalize"></h2>
+              <button onclick="changeMonth(1)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" aria-label="Следующий месяц">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+            <button onclick="goToToday()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition">
+              Сегодня
+            </button>
+          </div>
+
+          <!-- Сводка за месяц -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4 p-3 rounded-xl bg-slate-950/75 border border-slate-800">
+            <div>
+              <span class="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 block">Заработок за месяц</span>
+              <span id="monthTotalMoneyPrimary" class="text-sm sm:text-base font-extrabold text-emerald-400 tabular-nums block">0,00 zł</span>
+              <span id="monthPureHourly" class="text-[10px] text-slate-400 tabular-nums block">Ставка: 0,00 zł/ч</span>
+            </div>
+            <div>
+              <span class="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 block">Отработано</span>
+              <span id="monthTotalTime" class="text-sm sm:text-base font-bold text-slate-100 tabular-nums block">0 ч 00 мин</span>
+              <span id="monthCommuteTime" class="text-[10px] text-amber-400 tabular-nums block">Дорога: 0 ч 00 мин</span>
+            </div>
+            <div>
+              <span class="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 block">Рабочих дней</span>
+              <span id="monthActiveDays" class="text-sm sm:text-base font-bold text-slate-100 tabular-nums block">0 дн.</span>
+              <span id="monthRealHourly" class="text-[10px] text-sky-400 font-semibold tabular-nums block">0,00 zł/ч с дорогой</span>
+            </div>
+          </div>
+
+          <!-- Легенда шкалы -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-[11px] text-slate-400 px-1">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-blue-500 inline-block"></span>Работа</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-indigo-500 inline-block"></span>Тренировки / дела</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block"></span>Дорога / буфер</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span>Свободно</span>
+          </div>
+
+          <!-- Дни недели -->
+          <div class="grid grid-cols-7 gap-1 sm:gap-1.5 mb-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div class="py-1">Пн</div>
+            <div class="py-1">Вт</div>
+            <div class="py-1">Ср</div>
+            <div class="py-1">Чт</div>
+            <div class="py-1">Пт</div>
+            <div class="py-1 text-rose-400">Сб</div>
+            <div class="py-1 text-rose-400">Вс</div>
+          </div>
+
+          <!-- Сетка дней месяца -->
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА: КАРТОЧКА ДНЯ И ПОМИНУТНЫЙ ТАЙМЛАЙН -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/30 rounded-2xl border border-emerald-500/25 shadow-xl p-4 sm:p-5">
+            <!-- Заголовок выбранной даты + переключатель 24ч / Активный день -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Расписание и баланс дня</span>
+                <h3 id="selectedDayTitle" class="text-base sm:text-lg font-extrabold text-white mt-0.5 capitalize"></h3>
+              </div>
+
+              <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+                <button id="modeActiveBtn" onclick="setFreeTimeMode('active')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition">
+                  Активный день
+                </button>
+                <button id="mode24hBtn" onclick="setFreeTimeMode('24h')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                  24 часа
+                </button>
+              </div>
+            </div>
+
+            <!-- Быстрая настройка границ активного дня -->
+            <div id="inlineDayBoundsBox" class="mb-3.5 px-3 py-2 rounded-xl bg-slate-950/75 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-medium text-slate-300">Границы активного дня:</span>
+              <div class="flex items-center gap-1.5 text-xs tabular-nums">
+                <span class="text-slate-400">С</span>
+                <input type="time" id="quickDayStart" onchange="onQuickBoundsChange()" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-bold text-xs" />
+                <span class="text-slate-400">До</span>
+                <input type="time" id="quickDayEnd" onchange="onQuickBoundsChange()" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-bold text-xs" />
+              </div>
+            </div>
+
+            <!-- 4 КАРТОЧКИ ПОКАЗАТЕЛЕЙ ДНЯ -->
+            <div class="grid grid-cols-2 gap-2.5 mb-3.5">
+              <!-- 1. Заработано (zł) -->
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-blue-400">Заработано (zł)</div>
+                <div id="dayIncomePrimary" class="text-base sm:text-lg font-extrabold text-white mt-0.5 tabular-nums">0,00 zł</div>
+                <div id="dayIncomeSub" class="text-[10px] font-medium text-slate-400 tabular-nums">0 смен • 0,00 zł/ч</div>
+              </div>
+
+              <!-- 2. Свободно -->
+              <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Свободно</div>
+                <div id="heroFreeTimeText" class="text-base sm:text-lg font-extrabold text-emerald-300 mt-0.5 tabular-nums">16 ч 00 мин</div>
+                <div id="heroFreeMinsSub" class="text-[10px] font-medium text-emerald-400/80 tabular-nums">960 мин • Окон: 1</div>
+              </div>
+
+              <!-- 3. Работа -->
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Работа</div>
+                <div id="dayWorkSummary" class="text-sm sm:text-base font-extrabold text-slate-100 mt-0.5 tabular-nums">0 ч 00 мин</div>
+                <div id="dayWorkMinsSub" class="text-[10px] text-slate-400 font-medium tabular-nums">0 мин чистого времени</div>
+              </div>
+
+              <!-- 4. Тренировки / дела + дорога -->
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Дела + дорога</div>
+                <div id="dayPersonalAndCommuteSummary" class="text-sm sm:text-base font-extrabold text-indigo-300 mt-0.5 tabular-nums">0ч 00м + 0м</div>
+                <div id="dayFreePercentSummary" class="text-[10px] text-amber-400 font-medium tabular-nums">Дорога: 0м • Своб: 100%</div>
+              </div>
+            </div>
+
+            <!-- Горизонтальная шкала дня -->
+            <div class="mb-3.5">
+              <div class="flex items-center justify-between text-[11px] font-medium text-slate-400 mb-1 tabular-nums">
+                <span id="barStartLabel">07:00</span>
+                <span>Шкала распределения дня</span>
+                <span id="barEndLabel">23:00</span>
+              </div>
+              <div id="dayVisualBar" class="w-full h-3.5 rounded-full bg-slate-950 overflow-hidden flex border border-slate-800"></div>
+            </div>
+
+            <!-- Галочка учёта дороги -->
+            <label class="flex items-center justify-between gap-2 mb-3.5 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer">
+              <span class="text-xs font-semibold text-amber-200">Вычитать дорогу и буфер из свободного времени</span>
+              <input type="checkbox" id="deductCommuteToggle" onchange="toggleDeductCommute()" checked class="w-4 h-4 rounded accent-amber-500" />
+            </label>
+
+            <!-- 3 КНОПКИ ДОБАВЛЕНИЯ В ДЕНЬ -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button onclick="openWorkModal()"
+                class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>+ Работа</span>
+              </button>
+
+              <button onclick="openPersonalModal()"
+                class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>+ Тренировка / Дело</span>
+              </button>
+
+              <button onclick="openCommuteModal()"
+                class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-md shadow-amber-500/20 transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>+ Дорога / Буфер</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Поминутный таймлайн дня -->
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-bold text-sm sm:text-base text-white">Поминутный таймлайн дня</h4>
+              <span id="timelineCountBadge" class="text-xs font-semibold text-slate-400"></span>
+            </div>
+            <div id="dayTimelineContainer" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РАЗДЕЛ 2: РАБОЧАЯ СХЕМА (СТАВКИ И ДОРОГА) ==================== -->
+    <section id="tab-rates" class="tab-section hidden animate-fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Рабочая схема (ставки в zł и дорога)</h2>
+          <p class="text-sm text-slate-400 mt-1">
+            Укажите чистую ставку в zł за любой интервал минут (60, 45, 30, 1 или свой), причину ставки и дорогу ДО/ПОСЛЕ смены по умолчанию.
+          </p>
+        </div>
+        <button onclick="openRateModal()" class="px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Добавить источник дохода</span>
+        </button>
+      </div>
+
+      <div id="ratesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== РАЗДЕЛ 3: ИТОГИ И АНАЛИТИКА ==================== -->
+    <section id="tab-analytics" class="tab-section hidden animate-fade-in">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Итоги и аналитика</h2>
+          <p class="text-sm text-slate-400 mt-1">Чистый заработок в zł, сравнение номинальной и реальной ставки в час с учётом дороги</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-900 border border-slate-800 p-1">
+            <button onclick="setAnalyticsPeriod('day')" data-period="day" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">День</button>
+            <button onclick="setAnalyticsPeriod('week')" data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Неделя</button>
+            <button onclick="setAnalyticsPeriod('month')" data-period="month" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Месяц</button>
+            <button onclick="setAnalyticsPeriod('custom')" data-period="custom" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Период</button>
+            <button onclick="setAnalyticsPeriod('all')" data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Всё время</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Произвольный диапазон дат -->
+      <div id="customDateRangeBox" class="hidden mb-6 p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-wrap items-end gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">С даты</label>
+          <input type="date" id="analyticsStartDate" onchange="renderAnalytics()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">По дату</label>
+          <input type="date" id="analyticsEndDate" onchange="renderAnalytics()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100" />
+        </div>
+      </div>
+
+      <!-- 4 сводные карточки -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-5 shadow-lg shadow-emerald-600/20">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-100">Чистый заработок</div>
+          <div id="statTotalEarned" class="text-2xl sm:text-3xl font-extrabold mt-1.5 tabular-nums">0,00 zł</div>
+          <div id="statPureHourly" class="text-xs text-emerald-100 mt-2 tabular-nums">Номинально: 0,00 zł / ч</div>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-400">Реальная ставка (с дорогой)</div>
+          <div id="statRealHourly" class="text-2xl sm:text-3xl font-extrabold mt-1.5 text-white tabular-nums">0,00 zł / ч</div>
+          <div id="statTotalOccupiedWork" class="text-xs text-slate-400 mt-2 font-medium tabular-nums">Работа + дорога: 0 ч 00 мин</div>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+          <div class="text-xs font-bold uppercase tracking-wider text-blue-400">Работа и дорога / буфер</div>
+          <div id="statTotalWorkTime" class="text-2xl sm:text-3xl font-extrabold mt-1.5 text-blue-400 tabular-nums">0 ч 00 мин</div>
+          <div id="statTotalCommuteTime" class="text-xs text-amber-400 mt-2 font-semibold tabular-nums">Дорога и буфер: 0 ч 00 мин</div>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Свободное время и дела</div>
+          <div id="statTotalFreeTime" class="text-2xl sm:text-3xl font-extrabold mt-1.5 text-emerald-400 tabular-nums">0 ч 00 мин</div>
+          <div id="statAvgFreeTime" class="text-xs text-indigo-300 mt-2 font-semibold tabular-nums">Дела: 0ч 00м • Ср. своб: 0ч 00м/день</div>
+        </div>
+      </div>
+
+      <!-- Таблица доходности по источникам -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-white">Доходность по источникам и реальная ставка с учётом дороги</h3>
+            <p class="text-xs text-slate-400">Сравнение чистой ставки за время работы и реального дохода в час с учётом дороги к работе</p>
+          </div>
+          <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Экспорт в CSV</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 pr-3">Источник дохода</th>
+                <th class="py-2.5 px-2">Смен</th>
+                <th class="py-2.5 px-2">Работа</th>
+                <th class="py-2.5 px-2">Дорога к работе</th>
+                <th class="py-2.5 px-2">Заработок</th>
+                <th class="py-2.5 px-2">Номинально / ч</th>
+                <th class="py-2.5 pl-2">Реально / ч (с дорогой)</th>
+              </tr>
+            </thead>
+            <tbody id="analyticsSourcesTableBody" class="divide-y divide-slate-800/80 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Разбивка по тренировкам/делам и журнал -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-slate-900 rounded-2xl border border-slate-800 p-5">
+          <h3 class="font-bold text-base sm:text-lg mb-4 text-white">Затраты времени на тренировки, дорогу и дела</h3>
+          <div id="analyticsPersonalBreakdown" class="space-y-3"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-slate-900 rounded-2xl border border-slate-800 p-5">
+          <h3 class="font-bold text-base sm:text-lg mb-4 text-white">Журнал записей за период</h3>
+          <div id="analyticsEntriesList" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ИНСТРУКЦИЯ ДЛЯ SAFARI («НА ЭКРАН „ДОМОЙ“») ==================== -->
+  <div id="installModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm safe-modal overflow-y-auto">
+    <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-emerald-500/35 shadow-2xl overflow-hidden my-auto animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img id="installModalIconPreview" src="" alt="Иконка приложения" class="w-11 h-11 rounded-2xl border border-emerald-500/40 shadow-lg shrink-0" />
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg text-white">Добавить на экран «Домой»</h3>
+            <p class="text-xs text-emerald-400 font-medium">Запуск из Safari в 1 касание без адресной строки</p>
+          </div>
+        </div>
+        <button onclick="closeInstallModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Если приложение уже запущено с рабочего стола iOS / PWA -->
+        <div id="standaloneActiveBox" class="hidden p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 flex items-center gap-3">
+          <span class="text-2xl shrink-0">✅</span>
+          <div>
+            <div class="font-extrabold text-sm text-emerald-300">Приложение уже на рабочем столе</div>
+            <div class="text-xs text-emerald-200/85 mt-0.5 leading-relaxed">
+              Вы открыли «График и Доход» в полноэкранном режиме с рабочего стола. Все данные сохраняются прямо на вашем устройстве.
+            </div>
+          </div>
+        </div>
+
+        <!-- Предупреждение, если открыто не в Safari на iPhone/iPad (например, встроенный браузер или предпросмотр) -->
+        <div id="nonSafariWarningBox" class="hidden p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 leading-relaxed">
+          <strong class="text-amber-300 block mb-0.5">⚠️ Важно для iPhone и iPad:</strong>
+          Кнопка «На экран „Домой“» работает только в стандартном браузере <strong>Safari</strong>. Если эта страница открыта внутри мессенджера или окна предпросмотра — нажмите <strong>«Открыть в Safari»</strong> или скачайте готовый файл <code class="px-1 py-0.5 rounded bg-slate-950 text-emerald-300">index.html</code> кнопкой ниже.
+        </div>
+
+        <!-- Пошаговая инструкция для Safari на iPhone / iPad -->
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3.5">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+            Как вывести на рабочий стол в Safari (iPhone / iPad):
+          </div>
+
+          <!-- Шаг 1 -->
+          <div class="flex items-start gap-3">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</div>
+            <div class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Откройте эту страницу в браузере <strong class="text-white">Safari</strong> (если открыто внутри окна предпросмотра — нажмите кнопку <strong class="text-emerald-300">«⬇️ Скачать готовый index.html»</strong> ниже или откройте прямую ссылку в Safari).
+            </div>
+          </div>
+
+          <!-- Шаг 2 -->
+          <div class="flex items-start gap-3">
+            <div class="w-7 h-7 rounded-lg bg-blue-500/20 border border-blue-500/40 text-blue-300 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</div>
+            <div class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Нажмите иконку <strong class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-blue-300 border border-slate-700">«Поделиться» <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg></strong> (квадрат со стрелкой вверх ↑) на нижней панели Safari.
+            </div>
+          </div>
+
+          <!-- Шаг 3 -->
+          <div class="flex items-start gap-3">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</div>
+            <div class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Пролистайте меню вниз, выберите <strong class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-white border border-slate-700">«На экран „Домой“» <span class="px-1 rounded bg-slate-700 text-xs font-bold">+</span></strong> (или <em>«Do ekranu początkowego»</em>) и нажмите <strong class="text-emerald-300">«Добавить»</strong>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Кнопки: Скачать готовый index.html и Скопировать ссылку -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="downloadStandaloneHtml()"
+            class="py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+            <span>⬇️</span>
+            <span>Скачать готовый index.html</span>
+          </button>
+
+          <button type="button" onclick="copyAppUrl()"
+            class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 transition flex items-center justify-center gap-2">
+            <span>📋</span>
+            <span>Скопировать ссылку для Safari</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: РАБОЧАЯ СМЕНА ==================== -->
+  <div id="workModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm safe-modal overflow-y-auto">
+    <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="workModalTitle" class="font-extrabold text-lg text-white">Новая рабочая смена</h3>
+        <button onclick="closeWorkModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="workForm" onsubmit="saveWorkEntry(event)" class="p-5 space-y-4">
+        <input type="hidden" id="workEntryId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Дата смены</label>
+            <input type="date" id="workDate" required onchange="updateWorkPreview()"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Источник дохода</label>
+            <select id="workRateId" required onchange="onWorkRateChange(true)"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+        </div>
+
+        <!-- Время С и До с шагом 1 минута -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Начало работы (С)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="workStartHour" onchange="updateWorkPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+              <span class="font-bold text-lg text-slate-500">:</span>
+              <select id="workStartMin" onchange="updateWorkPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+            </div>
+            <div class="grid grid-cols-6 gap-1 mt-2">
+              <button type="button" onclick="shiftTime('workStart', -15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">-15м</button>
+              <button type="button" onclick="shiftTime('workStart', -5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">-5м</button>
+              <button type="button" onclick="shiftTime('workStart', -1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">-1м</button>
+              <button type="button" onclick="shiftTime('workStart', 1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">+1м</button>
+              <button type="button" onclick="shiftTime('workStart', 5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">+5м</button>
+              <button type="button" onclick="shiftTime('workStart', 15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">+15м</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Окончание работы (До)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="workEndHour" onchange="updateWorkPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+              <span class="font-bold text-lg text-slate-500">:</span>
+              <select id="workEndMin" onchange="updateWorkPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+            </div>
+            <div class="grid grid-cols-6 gap-1 mt-2">
+              <button type="button" onclick="shiftTime('workEnd', -15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">-15м</button>
+              <button type="button" onclick="shiftTime('workEnd', -5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">-5м</button>
+              <button type="button" onclick="shiftTime('workEnd', -1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">-1м</button>
+              <button type="button" onclick="shiftTime('workEnd', 1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">+1м</button>
+              <button type="button" onclick="shiftTime('workEnd', 5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">+5м</button>
+              <button type="button" onclick="shiftTime('workEnd', 15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300">+15м</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Быстрые длительности (включая +1 ставка) -->
+        <div id="workQuickDurationsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <!-- Дорога и буфер ДО и ПОСЛЕ смены -->
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div class="text-xs font-bold text-amber-300 mb-2">🚌 Дорога и буфер (занимает время, не оплачивается)</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-200 mb-1">Дорога ДО смены (мин)</label>
+              <input type="number" id="workBufferBefore" min="0" max="480" value="0" oninput="updateWorkPreview()"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-sm font-bold text-white tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-200 mb-1">Дорога ПОСЛЕ смены (мин)</label>
+              <input type="number" id="workBufferAfter" min="0" max="480" value="0" oninput="updateWorkPreview()"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-sm font-bold text-white tabular-nums" />
+            </div>
+          </div>
+          <div id="workFullOccupiedHint" class="text-[11px] text-amber-300 font-semibold mt-2 tabular-nums"></div>
+        </div>
+
+        <!-- Предупреждение о пересечении или коротком окне (< 15 мин) -->
+        <div id="workOverlapWarning" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200"></div>
+
+        <!-- Причина ставки и заметка -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Почему эта ставка</label>
+            <input type="text" id="workRateReason" placeholder="Например: Урок 45 мин, ставка выходного дня"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Заметка к смене</label>
+            <input type="text" id="workNote" placeholder="Комментарий по смене"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- Предпросмотр расчёта чистого заработка в zł -->
+        <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs text-emerald-300 font-semibold">Оплачиваемое время</div>
+            <div id="workPreviewDuration" class="text-sm sm:text-base font-extrabold text-white tabular-nums">1 ч 00 мин (60 мин)</div>
+            <div id="workPreviewFormula" class="text-[11px] text-slate-400 mt-0.5 tabular-nums"></div>
+            <div id="workOvernightBadge" class="hidden text-[11px] font-semibold text-amber-400 mt-0.5">Переход через полночь (+1 день)</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[11px] text-emerald-300 font-bold">Чистый доход</div>
+            <div id="workPreviewEarned" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums">0,00 zł</div>
+          </div>
+        </div>
+
+        <!-- Повтор смены по дням недели -->
+        <div id="workRepeatWrapper" class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold text-slate-200">Повторить смену по дням недели (график)</span>
+            <input type="checkbox" id="workRepeatEnabled" onchange="toggleWorkRepeatOptions()" class="w-4 h-4 rounded accent-blue-500" />
+          </label>
+          <div id="workRepeatControls" class="hidden mt-3 pt-3 border-t border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="toggleWorkRepeatWeekday(1)" data-wwd="1" class="work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Пн</button>
+              <button type="button" onclick="toggleWorkRepeatWeekday(2)" data-wwd="2" class="work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Вт</button>
+              <button type="button" onclick="toggleWorkRepeatWeekday(3)" data-wwd="3" class="work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Ср</button>
+              <button type="button" onclick="toggleWorkRepeatWeekday(4)" data-wwd="4" class="work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Чт</button>
+              <button type="button" onclick="toggleWorkRepeatWeekday(5)" data-wwd="5" class="work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Пт</button>
+              <button type="button" onclick="toggleWorkRepeatWeekday(6)" data-wwd="6" class="work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Сб</button>
+              <button type="button" onclick="toggleWorkRepeatWeekday(0)" data-wwd="0" class="work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Вс</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">На сколько недель вперёд:</span>
+              <select id="workRepeatWeeks" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                <option value="1">1 неделя</option>
+                <option value="2">2 недели</option>
+                <option value="3">3 недели</option>
+                <option value="4" selected>4 недели</option>
+                <option value="6">6 недель</option>
+                <option value="8">8 недель</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeWorkModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200 transition">
+            Отмена
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-md shadow-blue-600/25 transition">
+            Сохранить смену
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ТРЕНИРОВКА / ЛИЧНОЕ ДЕЛО ==================== -->
+  <div id="personalModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm safe-modal overflow-y-auto">
+    <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="personalModalTitle" class="font-extrabold text-lg text-white">Тренировка / заполнить свободное время</h3>
+        <button onclick="closePersonalModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="personalForm" onsubmit="savePersonalEntry(event)" class="p-5 space-y-4">
+        <input type="hidden" id="personalEntryId" />
+
+        <!-- Быстрые пресеты -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Быстрый выбор занятия:</label>
+          <div id="personalPresetsGrid" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2.5">
+          <div class="col-span-3">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Иконка</label>
+            <input type="text" id="personalIcon" value="🏋️" maxlength="4"
+              class="w-full px-2 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-center text-base text-white" />
+          </div>
+          <div class="col-span-9">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Название *</label>
+            <input type="text" id="personalTitle" required value="Тренировка" placeholder="Например: Тренировка в зале"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-semibold text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Дата</label>
+          <input type="date" id="personalDate" required onchange="updatePersonalPreview()"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+
+        <!-- Время С и До -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Начало (С)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="personalStartHour" onchange="updatePersonalPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+              <span class="font-bold text-lg text-slate-500">:</span>
+              <select id="personalStartMin" onchange="updatePersonalPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+            </div>
+            <div class="grid grid-cols-6 gap-1 mt-2">
+              <button type="button" onclick="shiftTime('personalStart', -15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">-15м</button>
+              <button type="button" onclick="shiftTime('personalStart', -5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">-5м</button>
+              <button type="button" onclick="shiftTime('personalStart', -1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">-1м</button>
+              <button type="button" onclick="shiftTime('personalStart', 1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">+1м</button>
+              <button type="button" onclick="shiftTime('personalStart', 5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">+5м</button>
+              <button type="button" onclick="shiftTime('personalStart', 15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">+15м</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Окончание (До)</label>
+            <div class="flex items-center gap-1.5">
+              <select id="personalEndHour" onchange="updatePersonalPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+              <span class="font-bold text-lg text-slate-500">:</span>
+              <select id="personalEndMin" onchange="updatePersonalPreview()" class="flex-1 py-2 px-2 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+            </div>
+            <div class="grid grid-cols-6 gap-1 mt-2">
+              <button type="button" onclick="shiftTime('personalEnd', -15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">-15м</button>
+              <button type="button" onclick="shiftTime('personalEnd', -5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">-5м</button>
+              <button type="button" onclick="shiftTime('personalEnd', -1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">-1м</button>
+              <button type="button" onclick="shiftTime('personalEnd', 1)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">+1м</button>
+              <button type="button" onclick="shiftTime('personalEnd', 5)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">+5м</button>
+              <button type="button" onclick="shiftTime('personalEnd', 15)" class="py-1 text-[10px] font-semibold rounded bg-slate-900 border border-slate-800 text-slate-300">+15м</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Опциональная дорога / сборы ДО и ПОСЛЕ -->
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div class="text-xs font-bold text-amber-300 mb-2">🚌 Дорога / сборы / душ (опционально)</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-200 mb-1">ДО занятия (мин)</label>
+              <input type="number" id="personalBufferBefore" min="0" max="480" value="0" oninput="updatePersonalPreview()"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-sm font-bold text-white tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-200 mb-1">ПОСЛЕ занятия (мин)</label>
+              <input type="number" id="personalBufferAfter" min="0" max="480" value="0" oninput="updatePersonalPreview()"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-sm font-bold text-white tabular-nums" />
+            </div>
+          </div>
+          <div id="personalDurationPreview" class="text-xs font-bold text-indigo-300 mt-2 tabular-nums">Длительность: 1 ч 30 мин</div>
+        </div>
+
+        <div id="personalOverlapWarning" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200"></div>
+
+        <!-- Заметка и цвет -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+          <div class="sm:col-span-7">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Заметка / детали</label>
+            <input type="text" id="personalNote" placeholder="Например: Силовая + кардио"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Цвет карточки</label>
+            <div id="personalColorPicker" class="flex flex-wrap gap-1.5"></div>
+            <input type="hidden" id="personalColor" value="#4f46e5" />
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 cursor-pointer">
+          <span class="text-xs font-semibold text-indigo-200">Вычитать это занятие из свободного времени дня</span>
+          <input type="checkbox" id="personalBlocksFreeTime" checked class="w-4 h-4 rounded accent-indigo-500" />
+        </label>
+
+        <!-- Повтор по дням недели -->
+        <div id="personalRepeatWrapper" class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold text-slate-200">Повторять по дням недели (расписание)</span>
+            <input type="checkbox" id="personalRepeatEnabled" onchange="toggleRepeatOptions()" class="w-4 h-4 rounded accent-indigo-500" />
+          </label>
+          <div id="personalRepeatControls" class="hidden mt-3 pt-3 border-t border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="toggleRepeatWeekday(1)" data-wd="1" class="repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Пн</button>
+              <button type="button" onclick="toggleRepeatWeekday(2)" data-wd="2" class="repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Вт</button>
+              <button type="button" onclick="toggleRepeatWeekday(3)" data-wd="3" class="repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Ср</button>
+              <button type="button" onclick="toggleRepeatWeekday(4)" data-wd="4" class="repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Чт</button>
+              <button type="button" onclick="toggleRepeatWeekday(5)" data-wd="5" class="repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Пт</button>
+              <button type="button" onclick="toggleRepeatWeekday(6)" data-wd="6" class="repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Сб</button>
+              <button type="button" onclick="toggleRepeatWeekday(0)" data-wd="0" class="repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Вс</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">На сколько недель вперёд:</span>
+              <select id="personalRepeatWeeks" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                <option value="1">1 неделя</option>
+                <option value="2">2 недели</option>
+                <option value="3">3 недели</option>
+                <option value="4" selected>4 недели</option>
+                <option value="6">6 недель</option>
+                <option value="8">8 недель</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closePersonalModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200">Отмена</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-md shadow-indigo-600/25">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ДОРОГА / БУФЕР ==================== -->
+  <div id="commuteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm safe-modal overflow-y-auto">
+    <div class="bg-slate-900 w-full max-w-md rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="commuteModalTitle" class="font-extrabold text-lg text-white">🚌 Дорога / буферное время</h3>
+        <button onclick="closeCommuteModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="commuteForm" onsubmit="saveCommuteEntry(event)" class="p-5 space-y-4">
+        <input type="hidden" id="commuteEntryId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Описание дороги или буфера *</label>
+          <input type="text" id="commuteTitle" required value="Дорога на работу" placeholder="Например: Автобус до бассейна, сборы"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-semibold text-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Дата</label>
+          <input type="date" id="commuteDate" required onchange="updateCommutePreview()"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Начало (С)</label>
+            <div class="flex items-center gap-1">
+              <select id="commuteStartHour" onchange="updateCommutePreview()" class="flex-1 py-2 px-1.5 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+              <span class="font-bold text-slate-500">:</span>
+              <select id="commuteStartMin" onchange="updateCommutePreview()" class="flex-1 py-2 px-1.5 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Окончание (До)</label>
+            <div class="flex items-center gap-1">
+              <select id="commuteEndHour" onchange="updateCommutePreview()" class="flex-1 py-2 px-1.5 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+              <span class="font-bold text-slate-500">:</span>
+              <select id="commuteEndMin" onchange="updateCommutePreview()" class="flex-1 py-2 px-1.5 rounded-lg bg-slate-900 border border-slate-700 text-base font-bold text-center text-white tabular-nums"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="applyDurationPreset('commute', 15)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">+15 мин</button>
+          <button type="button" onclick="applyDurationPreset('commute', 20)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">+20 мин</button>
+          <button type="button" onclick="applyDurationPreset('commute', 30)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">+30 мин</button>
+          <button type="button" onclick="applyDurationPreset('commute', 40)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">+40 мин</button>
+          <button type="button" onclick="applyDurationPreset('commute', 45)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">+45 мин</button>
+          <button type="button" onclick="applyDurationPreset('commute', 60)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">+1 час</button>
+        </div>
+
+        <div id="commuteDurationPreview" class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-200 tabular-nums">
+          Длительность дороги: 30 мин
+        </div>
+
+        <div id="commuteOverlapWarning" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200"></div>
+
+        <!-- Повтор дороги по дням недели -->
+        <div id="commuteRepeatWrapper" class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold text-slate-200">Повторить по дням недели</span>
+            <input type="checkbox" id="commuteRepeatEnabled" onchange="toggleCommuteRepeatOptions()" class="w-4 h-4 rounded accent-amber-500" />
+          </label>
+          <div id="commuteRepeatControls" class="hidden mt-3 pt-3 border-t border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="toggleCommuteRepeatWeekday(1)" data-cwd="1" class="commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Пн</button>
+              <button type="button" onclick="toggleCommuteRepeatWeekday(2)" data-cwd="2" class="commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Вт</button>
+              <button type="button" onclick="toggleCommuteRepeatWeekday(3)" data-cwd="3" class="commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Ср</button>
+              <button type="button" onclick="toggleCommuteRepeatWeekday(4)" data-cwd="4" class="commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Чт</button>
+              <button type="button" onclick="toggleCommuteRepeatWeekday(5)" data-cwd="5" class="commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Пт</button>
+              <button type="button" onclick="toggleCommuteRepeatWeekday(6)" data-cwd="6" class="commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Сб</button>
+              <button type="button" onclick="toggleCommuteRepeatWeekday(0)" data-cwd="0" class="commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition">Вс</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">Недель вперёд:</span>
+              <select id="commuteRepeatWeeks" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white">
+                <option value="1">1 неделя</option>
+                <option value="2">2 недели</option>
+                <option value="3">3 недели</option>
+                <option value="4" selected>4 недели</option>
+                <option value="6">6 недель</option>
+                <option value="8">8 недель</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeCommuteModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200">Отмена</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold">Сохранить дорогу</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: КОПИРОВАНИЕ НА ДРУГУЮ ДАТУ ==================== -->
+  <div id="copyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm safe-modal">
+    <div class="bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-700 shadow-2xl p-5 animate-fade-in">
+      <h3 class="font-extrabold text-base mb-1 text-white">Копировать запись на другую дату</h3>
+      <p class="text-xs text-slate-400 mb-4">Время и дорога будут перенесены на выбранный день</p>
+      <input type="hidden" id="copyEntryId" />
+      <label class="block text-xs font-semibold text-slate-300 mb-1">Целевая дата</label>
+      <input type="date" id="copyTargetDate" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white mb-4" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeCopyModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200">Отмена</button>
+        <button onclick="confirmCopyEntry()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Копировать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ИСТОЧНИК ДОХОДА (СТАВКА В zł + ДОРОГА ПО УМОЛЧАНИЮ) ==================== -->
+  <div id="rateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm safe-modal overflow-y-auto">
+    <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden my-auto animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="rateModalTitle" class="font-extrabold text-lg text-white">Новый источник дохода</h3>
+        <button onclick="closeRateModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="rateForm" onsubmit="saveRate(event)" class="p-5 space-y-4">
+        <input type="hidden" id="rateId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-8">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">1. Название источника дохода *</label>
+            <input type="text" id="rateName" required placeholder="Например: Бассейн: Дежурство, Урок 45 мин"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-semibold text-white" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">2. Чистая ставка (zł)</label>
+            <div class="relative">
+              <input type="number" id="rateAmount" step="any" min="0" required placeholder="45.00" oninput="updateRateConverter()"
+                class="w-full px-3 py-2.5 pr-9 rounded-xl bg-slate-950 border border-slate-700 text-base font-extrabold text-white tabular-nums" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-emerald-400">zł</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Интервал ставки -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">3. За какое время начисляется эта ставка</label>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" onclick="applyIntervalPreset(60)" data-preset="60" class="interval-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition">За 1 час (60 мин)</button>
+            <button type="button" onclick="applyIntervalPreset(45)" data-preset="45" class="interval-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition">За 45 мин</button>
+            <button type="button" onclick="applyIntervalPreset(30)" data-preset="30" class="interval-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition">За 30 мин</button>
+            <button type="button" onclick="applyIntervalPreset(1)" data-preset="1" class="interval-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition">За 1 мин</button>
+            <button type="button" onclick="focusCustomInterval()" data-preset="custom" class="interval-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition">Свой интервал</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">За каждые</span>
+            <input type="number" id="rateIntervalMinutes" min="1" max="1440" step="1" value="60" required oninput="onIntervalInput()"
+              class="w-24 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-extrabold text-center text-white tabular-nums" />
+            <span class="text-xs font-semibold text-slate-300">минут работы</span>
+          </div>
+        </div>
+
+        <!-- Живой конвертер эквивалента ставки (1 мин / 45 мин / 1 час) -->
+        <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+          <div class="text-[11px] font-bold text-emerald-300 mb-2">Живой пересчёт чистой ставки в zł:</div>
+          <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
+            <div class="p-2 rounded-lg bg-slate-950/90 border border-slate-800">
+              <div class="text-[10px] text-slate-400">За 1 минуту</div>
+              <div id="eq1Min" class="text-xs sm:text-sm font-extrabold text-emerald-400 mt-0.5">0,00 zł</div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-950/90 border border-slate-800">
+              <div class="text-[10px] text-slate-400">За 45 минут</div>
+              <div id="eq45Min" class="text-xs sm:text-sm font-extrabold text-emerald-400 mt-0.5">0,00 zł</div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-950/90 border border-slate-800">
+              <div class="text-[10px] text-slate-400">За 1 час (60м)</div>
+              <div id="eq60Min" class="text-xs sm:text-sm font-extrabold text-emerald-400 mt-0.5">0,00 zł</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Дорога и буфер по умолчанию -->
+        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div class="text-xs font-bold text-amber-300 mb-2">4. Дорога / буфер по умолчанию при создании смены:</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-200 mb-1">Дорога ДО смены (мин)</label>
+              <input type="number" id="rateDefaultBufferBefore" min="0" max="480" value="0"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-sm font-bold text-white tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-amber-200 mb-1">Дорога ПОСЛЕ смены (мин)</label>
+              <input type="number" id="rateDefaultBufferAfter" min="0" max="480" value="0"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-sm font-bold text-white tabular-nums" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+          <div class="sm:col-span-7">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">5. Почему такая ставка</label>
+            <input type="text" id="rateReason" placeholder="Например: Индивидуальный урок 45 мин, ставка выходного дня"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">6. Цвет маркера</label>
+            <div id="colorPickerContainer" class="flex flex-wrap gap-1.5"></div>
+            <input type="hidden" id="rateColor" value="#2563eb" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeRateModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-sm font-semibold text-slate-200">Отмена</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold shadow-md shadow-emerald-500/20">Сохранить ставку</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: ПОДТВЕРЖДЕНИЕ ОЧИСТКИ ДЕМО-ПРИМЕРОВ ==================== -->
+  <div id="confirmClearModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm safe-modal">
+    <div class="bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-700 shadow-2xl p-5 animate-fade-in">
+      <h3 class="font-extrabold text-base mb-1.5 text-white">Удалить демонстрационные примеры?</h3>
+      <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+        Стартовые примеры смен, тренировки и тестовых тарифов будут удалены. Все ваши собственные записи и ставки останутся нетронутыми.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmClearModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200">Отмена</button>
+        <button onclick="confirmClearDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Удалить примеры</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ И РЕЗЕРВНЫЕ КОПИИ ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm safe-modal">
+    <div class="bg-slate-900 w-full max-w-md rounded-2xl border border-slate-700 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-white">Настройки и данные</h3>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Начало активного дня</label>
+            <input type="time" id="settingDayStart" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Конец активного дня</label>
+            <input type="time" id="settingDayEnd" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
+          </div>
+        </div>
+
+        <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition">
+          Сохранить настройки
+        </button>
+
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Экран «Домой» Safari и резервное копирование</div>
+          <button onclick="closeSettingsModal(); openInstallModal();" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition">
+            📲 Вывести на экран «Домой» в Safari
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportJSON()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+              Скачать бэкап (JSON)
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 text-center cursor-pointer transition">
+              Восстановить из JSON
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление -->
+  <div id="toastContainer" class="fixed safe-toast z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT ЛОГИКА ==================== -->
+  <script>
+    // ==================== КОНСТАНТЫ И СОСТОЯНИЕ ====================
+    const STORAGE_KEY = 'timeledger_ios_safari_pln_v8';
+    const SAFARI_HINT_DISMISSED_KEY = 'timeledger_safari_banner_dismissed_v1';
+    const CURRENCY = 'zł';
+
+    const WORK_COLORS = ['#2563eb', '#0284c7', '#0d9488', '#059669', '#e11d48', '#7c3aed'];
+    const PERSONAL_COLORS = ['#4f46e5', '#6366f1', '#8b5cf6', '#0891b2', '#db2777', '#64748b'];
+
+    const PERSONAL_PRESETS = [
+      { icon: '🏋️', title: 'Тренировка', color: '#4f46e5', duration: 90, bufBefore: 20, bufAfter: 25 },
+      { icon: '🏊', title: 'Плавание', color: '#0891b2', duration: 60, bufBefore: 20, bufAfter: 25 },
+      { icon: '🇵🇱', title: 'Польский язык', color: '#2563eb', duration: 60, bufBefore: 0, bufAfter: 0 },
+      { icon: '📚', title: 'Учёба', color: '#7c3aed', duration: 90, bufBefore: 0, bufAfter: 0 },
+      { icon: '🍽️', title: 'Еда / Готовка', color: '#059669', duration: 45, bufBefore: 0, bufAfter: 0 },
+      { icon: '🛒', title: 'Покупки', color: '#0284c7', duration: 60, bufBefore: 15, bufAfter: 15 },
+      { icon: '😴', title: 'Отдых', color: '#64748b', duration: 60, bufBefore: 0, bufAfter: 0 },
+      { icon: '✨', title: 'Своё занятие', color: '#4f46e5', duration: 60, bufBefore: 0, bufAfter: 0 }
+    ];
+
+    const MONTH_NAMES_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    const MONTH_NAMES_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    const WEEKDAY_NAMES = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+
+    let state = {
+      freeTimeMode: 'active',
+      deductCommute: true,
+      dayStartMins: 420,   // 07:00
+      dayEndMins: 1380,    // 23:00
+      hasDemoData: false,
+      rates: [],
+      entries: []
+    };
+
+    const todayStr = toISODate(new Date());
+    let selectedDate = todayStr;
+    let currentViewYear = new Date().getFullYear();
+    let currentViewMonth = new Date().getMonth();
+    let activeTab = 'calendar';
+    let analyticsPeriod = 'month';
+    let selectedRepeatWeekdays = new Set();
+    let selectedWorkRepeatWeekdays = new Set();
+    let selectedCommuteRepeatWeekdays = new Set();
+
+    // ==================== iOS SAFARI & PWA: ГЕНЕРАЦИЯ ИКОНКИ 180x180 И МАНИФЕСТА ====================
+    function isRunningStandalone() {
+      return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    }
+
+    function isIOSDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isMobileSafari() {
+      const ua = navigator.userAgent || '';
+      const isIOS = isIOSDevice();
+      const isWebkit = /WebKit/i.test(ua);
+      const isOtherBrowser = /CriOS|FxiOS|OPiOS|EdgiOS|YaBrowser|Instagram|FBAN|FBAV|Telegram/i.test(ua);
+      return isIOS && isWebkit && !isOtherBrowser;
+    }
+
+    function generateSafariAppIcon(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Тёмно-изумрудный градиент фона (без прозрачных углов, как требует Apple Touch Icon)
+      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+      bgGrad.addColorStop(0, '#022c22');
+      bgGrad.addColorStop(0.5, '#064e3b');
+      bgGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Мягкое изумрудное свечение в центре
+      const glow = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.04, size * 0.5, size * 0.45, size * 0.52);
+      glow.addColorStop(0, 'rgba(16, 185, 129, 0.38)');
+      glow.addColorStop(1, 'rgba(2, 44, 34, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
+
+      // Карточка календаря-часов
+      const pad = size * 0.16;
+      const boxW = size - pad * 2;
+      const boxH = size - pad * 2;
+      const r = size * 0.14;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.lineTo(pad + boxW - r, pad);
+      ctx.quadraticCurveTo(pad + boxW, pad, pad + boxW, pad + r);
+      ctx.lineTo(pad + boxW, pad + boxH - r);
+      ctx.quadraticCurveTo(pad + boxW, pad + boxH, pad + boxW - r, pad + boxH);
+      ctx.lineTo(pad + r, pad + boxH);
+      ctx.quadraticCurveTo(pad, pad + boxH, pad, pad + boxH - r);
+      ctx.lineTo(pad, pad + r);
+      ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+      ctx.closePath();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2.5, size * 0.022);
+      ctx.strokeStyle = '#10b981';
+      ctx.stroke();
+
+      // Верхняя полоса календаря
+      ctx.clip();
+      const topH = boxH * 0.27;
+      const topGrad = ctx.createLinearGradient(pad, pad, pad + boxW, pad + topH);
+      topGrad.addColorStop(0, '#10b981');
+      topGrad.addColorStop(1, '#34d399');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(pad, pad, boxW, topH);
+
+      // Крепления календаря
+      ctx.fillStyle = '#022c22';
+      const ringW = size * 0.036;
+      const ringH = size * 0.09;
+      ctx.fillRect(pad + boxW * 0.27 - ringW / 2, pad + topH * 0.24, ringW, ringH);
+      ctx.fillRect(pad + boxW * 0.73 - ringW / 2, pad + topH * 0.24, ringW, ringH);
+
+      // Декоративная дуга циферблата часов вокруг символа zł
+      ctx.beginPath();
+      ctx.arc(size * 0.5, pad + topH + (boxH - topH) * 0.48, boxW * 0.31, -Math.PI * 0.8, Math.PI * 0.3);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+      ctx.lineWidth = Math.max(2, size * 0.018);
+      ctx.stroke();
+
+      // Крупный символ польского злотого «zł»
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 ${Math.round(size * 0.34)}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('zł', size * 0.5, pad + topH + (boxH - topH) * 0.49);
+
+      // Нижний золотисто-изумрудный акцент
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(pad + boxW * 0.24, pad + boxH - size * 0.07, boxW * 0.52, size * 0.025);
+      ctx.restore();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function initSafariPWA() {
+      try {
+        const icon180Url = generateSafariAppIcon(180);
+        const icon512Url = generateSafariAppIcon(512);
+
+        const appleIconLink = document.getElementById('dynamic-apple-icon');
+        const favIconLink = document.getElementById('dynamic-favicon');
+        if (appleIconLink) appleIconLink.href = icon180Url;
+        if (favIconLink) favIconLink.href = icon180Url;
+
+        const headerLogo = document.getElementById('headerAppLogo');
+        if (headerLogo) headerLogo.src = icon180Url;
+
+        const modalIcon = document.getElementById('installModalIconPreview');
+        if (modalIcon) modalIcon.src = icon180Url;
+
+        // Динамический Web App Manifest через Blob URL
+        const manifestData = {
+          name: 'График и Доход',
+          short_name: 'График',
+          description: 'Поминутный учёт рабочего времени, свободных окон, дороги/буфера и чистого дохода в zł',
+          start_url: window.location.href.startsWith('http') ? window.location.href : './',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#020617',
+          theme_color: '#0f172a',
+          icons: [
+            { src: icon180Url, sizes: '180x180', type: 'image/png', purpose: 'any' },
+            { src: icon512Url, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+        const manifestBlobUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('dynamic-manifest');
+        if (manifestLink) manifestLink.href = manifestBlobUrl;
+      } catch (err) {
+        console.warn('PWA icon/manifest init error:', err);
+      }
+
+      // Проверка режима standalone (запущено с рабочего стола iOS)
+      if (isRunningStandalone()) {
+        const btn = document.getElementById('headerInstallBtn');
+        if (btn) {
+          btn.innerHTML = '<span>✓</span><span>На рабочем столе</span>';
+          btn.className = 'ml-1 sm:ml-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-bold text-xs transition flex items-center gap-1.5 shrink-0';
+        }
+      } else {
+        // Показываем подсказку для Safari, если не скрыта пользователем
+        if (!localStorage.getItem(SAFARI_HINT_DISMISSED_KEY)) {
+          document.getElementById('safariInstallBanner').classList.remove('hidden');
+        }
+      }
+    }
+
+    function dismissInstallBanner() {
+      document.getElementById('safariInstallBanner').classList.add('hidden');
+      localStorage.setItem(SAFARI_HINT_DISMISSED_KEY, '1');
+    }
+
+    function openInstallModal() {
+      const modal = document.getElementById('installModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const standalone = isRunningStandalone();
+      const standaloneBox = document.getElementById('standaloneActiveBox');
+      if (standalone) standaloneBox.classList.remove('hidden');
+      else standaloneBox.classList.add('hidden');
+
+      const warnBox = document.getElementById('nonSafariWarningBox');
+      if (!standalone && !isMobileSafari()) {
+        warnBox.classList.remove('hidden');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+    }
+
+    function closeInstallModal() {
+      document.getElementById('installModal').classList.add('hidden');
+      document.getElementById('installModal').classList.remove('flex');
+    }
+
+    function downloadStandaloneHtml() {
+      try {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Файл index.html скачан — откройте его в Safari и добавьте на экран «Домой»');
+      } catch (e) {
+        showToast('Не удалось скачать файл', 'error');
+      }
+    }
+
+    function copyAppUrl() {
+      const url = window.location.href;
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Ссылка скопирована — вставьте её в адресную строку Safari');
+      } catch (e) {
+        showToast('Не удалось скопировать ссылку', 'error');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // ==================== ИНИЦИАЛИЗАЦИЯ ДАННЫХ ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      initSafariPWA();
+      loadState();
+      populateAllTimeSelectors();
+      renderRateColorPicker();
+      renderPersonalPresets();
+      renderPersonalColorPicker();
+      syncDemoButtonUI();
+      switchTab('calendar');
+    });
+
+    function normalizeRate(r) {
+      return {
+        id: r.id,
+        name: r.name,
+        color: r.color || '#2563eb',
+        amount: Number(r.amount) || 0,
+        intervalMinutes: Math.max(1, Math.min(1440, Math.round(Number(r.intervalMinutes) || 60))),
+        defaultBufferBefore: Math.max(0, Math.round(Number(r.defaultBufferBefore) || 0)),
+        defaultBufferAfter: Math.max(0, Math.round(Number(r.defaultBufferAfter) || 0)),
+        reason: r.reason || '',
+        isDemo: Boolean(r.isDemo)
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            freeTimeMode: parsed.freeTimeMode === '24h' ? '24h' : 'active',
+            deductCommute: parsed.deductCommute !== undefined ? Boolean(parsed.deductCommute) : true,
+            dayStartMins: typeof parsed.dayStartMins === 'number' ? parsed.dayStartMins : 420,
+            dayEndMins: typeof parsed.dayEndMins === 'number' ? parsed.dayEndMins : 1380,
+            hasDemoData: Boolean(parsed.hasDemoData),
+            rates: Array.isArray(parsed.rates) ? parsed.rates.map(normalizeRate) : [],
+            entries: Array.isArray(parsed.entries) ? parsed.entries.map(e => ({
+              ...e,
+              bufferBefore: Math.max(0, Math.round(Number(e.bufferBefore) || 0)),
+              bufferAfter: Math.max(0, Math.round(Number(e.bufferAfter) || 0)),
+              blocksFreeTime: e.blocksFreeTime !== undefined ? Boolean(e.blocksFreeTime) : true,
+              isDemo: Boolean(e.isDemo)
+            })) : []
+          };
+        } else {
+          // Стартовый демонстрационный набор (чистый доход в zł, без налогов)
+          state.hasDemoData = true;
+          state.rates = [
+            {
+              id: 'rate_demo_pool',
+              name: 'Бассейн: Дежурство',
+              color: '#2563eb',
+              amount: 40.00,
+              intervalMinutes: 60,
+              defaultBufferBefore: 35,
+              defaultBufferAfter: 35,
+              reason: 'Почасовая чистая ставка + дорога 35 мин в каждую сторону',
+              isDemo: true
+            },
+            {
+              id: 'rate_demo_45',
+              name: 'Персональный урок 45 мин',
+              color: '#0284c7',
+              amount: 80.00,
+              intervalMinutes: 45,
+              defaultBufferBefore: 15,
+              defaultBufferAfter: 15,
+              reason: 'Индивидуальное занятие 45 мин на руки',
+              isDemo: true
+            },
+            {
+              id: 'rate_demo_min',
+              name: 'Поминутная консультация',
+              color: '#0d9488',
+              amount: 1.50,
+              intervalMinutes: 1,
+              defaultBufferBefore: 0,
+              defaultBufferAfter: 0,
+              reason: 'Онлайн без дороги (поминутная оплата)',
+              isDemo: true
+            }
+          ];
+
+          state.entries = [
+            {
+              id: 'entry_demo_work_1',
+              date: todayStr,
+              type: 'work',
+              startTime: '09:00',
+              endTime: '13:00',
+              bufferBefore: 35,
+              bufferAfter: 35,
+              rateId: 'rate_demo_pool',
+              rateReason: 'Почасовая чистая ставка + дорога 35 мин в каждую сторону',
+              note: 'Утренняя смена',
+              isDemo: true
+            },
+            {
+              id: 'entry_demo_work_2',
+              date: todayStr,
+              type: 'work',
+              startTime: '15:15',
+              endTime: '16:00',
+              bufferBefore: 15,
+              bufferAfter: 15,
+              rateId: 'rate_demo_45',
+              rateReason: 'Индивидуальное занятие 45 мин на руки',
+              note: 'Занятие 45 минут',
+              isDemo: true
+            },
+            {
+              id: 'entry_demo_pers_1',
+              date: todayStr,
+              type: 'personal',
+              icon: '🏋️',
+              title: 'Тренировка',
+              color: '#4f46e5',
+              startTime: '17:30',
+              endTime: '19:00',
+              bufferBefore: 20,
+              bufferAfter: 25,
+              blocksFreeTime: true,
+              note: 'Силовая тренировка + душ',
+              isDemo: true
+            }
+          ];
+          saveState();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        syncDemoButtonUI();
+      } catch (e) {
+        showToast('Ошибка сохранения данных', 'error');
+      }
+    }
+
+    // ==================== ОЧИСТКА ДЕМО-ПРИМЕРОВ ====================
+    function syncDemoButtonUI() {
+      const btn = document.getElementById('clearDemoBtn');
+      const hasAnyDemo = state.hasDemoData || state.rates.some(r => r.isDemo) || state.entries.some(e => e.isDemo);
+      if (hasAnyDemo) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }
+
+    function openConfirmClearModal() {
+      document.getElementById('confirmClearModal').classList.remove('hidden');
+      document.getElementById('confirmClearModal').classList.add('flex');
+    }
+
+    function closeConfirmClearModal() {
+      document.getElementById('confirmClearModal').classList.add('hidden');
+      document.getElementById('confirmClearModal').classList.remove('flex');
+    }
+
+    function confirmClearDemoData() {
+      state.entries = state.entries.filter(e => !e.isDemo);
+      state.rates = state.rates.filter(r => !r.isDemo);
+      state.hasDemoData = false;
+      saveState();
+      closeConfirmClearModal();
+      renderCalendar();
+      renderDayTimeline();
+      if (activeTab === 'rates') renderRates();
+      if (activeTab === 'analytics') renderAnalytics();
+      showToast('Стартовые примеры удалены');
+    }
+
+    // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ВРЕМЕНИ И ДЕНЕГ ====================
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseISODate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function timeToMinutes(hhmm) {
+      if (!hhmm) return 0;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(totalMins) {
+      if (totalMins === 1440) return '24:00';
+      const clamped = ((totalMins % 1440) + 1440) % 1440;
+      const h = Math.floor(clamped / 60);
+      const m = clamped % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatDuration(mins) {
+      const safe = Math.max(0, Math.round(mins));
+      const h = Math.floor(safe / 60);
+      const m = safe % 60;
+      return `${h} ч ${String(m).padStart(2, '0')} мин`;
+    }
+
+    function formatDurationShort(mins) {
+      const safe = Math.max(0, Math.round(mins));
+      const h = Math.floor(safe / 60);
+      const m = safe % 60;
+      return `${h}ч ${String(m).padStart(2, '0')}м`;
+    }
+
+    function formatIntervalLabel(intervalMinutes) {
+      if (intervalMinutes === 60) return '1 час (60 мин)';
+      if (intervalMinutes === 1) return '1 мин';
+      return `${intervalMinutes} мин`;
+    }
+
+    function getEntryDurationMins(startTime, endTime) {
+      const s = timeToMinutes(startTime);
+      const e = timeToMinutes(endTime);
+      if (e >= s) return e - s;
+      return (1440 - s) + e;
+    }
+
+    // Чистый расчёт заработка в zł: (отработанные_минуты / минут_в_ставке) * ставка
+    function calculateEntryEarnings(entry) {
+      if (entry.type !== 'work') return 0;
+      const rate = state.rates.find(r => r.id === entry.rateId);
+      if (!rate) return 0;
+      const workedMins = getEntryDurationMins(entry.startTime, entry.endTime);
+      const intervalMins = Math.max(1, Number(rate.intervalMinutes) || 60);
+      return (workedMins / intervalMins) * Number(rate.amount);
+    }
+
+    function formatMoney(amount) {
+      const num = Number(amount || 0);
+      return `${num.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${CURRENCY}`;
+    }
+
+    function formatMoneyCompact(amount) {
+      const num = Number(amount || 0);
+      return `${num.toFixed(num % 1 === 0 ? 0 : 2)} ${CURRENCY}`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getFullSpanWithBuffers(entry) {
+      const coreStart = timeToMinutes(entry.startTime);
+      let coreEnd = timeToMinutes(entry.endTime);
+      if (coreEnd < coreStart) coreEnd += 1440;
+
+      if (entry.type === 'commute') {
+        return { fullStart: coreStart, fullEnd: coreEnd, coreStart, coreEnd, bufBefore: 0, bufAfter: 0 };
+      }
+
+      const bufBefore = Math.max(0, Number(entry.bufferBefore) || 0);
+      const bufAfter = Math.max(0, Number(entry.bufferAfter) || 0);
+      return {
+        fullStart: Math.max(0, coreStart - bufBefore),
+        fullEnd: Math.min(1440, coreEnd + bufAfter),
+        coreStart,
+        coreEnd: Math.min(1440, coreEnd),
+        bufBefore,
+        bufAfter
+      };
+    }
+
+    function mergeIntervals(intervals) {
+      if (!intervals.length) return [];
+      const sorted = [...intervals].sort((a, b) => a.start - b.start);
+      const result = [{ ...sorted[0] }];
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = result[result.length - 1];
+        const curr = sorted[i];
+        if (curr.start <= prev.end) {
+          prev.end = Math.max(prev.end, curr.end);
+        } else {
+          result.push({ ...curr });
+        }
+      }
+      return result;
+    }
+
+    // Проверка пересечений и коротких окон (< 15 мин)
+    function analyzeCandidateInterval(isoDate, candFullStart, candFullEnd, excludeId = null) {
+      const overlaps = [];
+      const tightGaps = [];
+
+      state.entries.forEach(entry => {
+        if (entry.date !== isoDate) return;
+        if (excludeId && entry.id === excludeId) return;
+
+        const span = getFullSpanWithBuffers(entry);
+        const s2 = state.deductCommute ? span.fullStart : span.coreStart;
+        const e2 = state.deductCommute ? span.fullEnd : span.coreEnd;
+
+        const label = entry.type === 'work'
+          ? (state.rates.find(r => r.id === entry.rateId)?.name || 'Работа')
+          : (entry.title || 'Занятие');
+
+        if (Math.max(candFullStart, s2) < Math.min(candFullEnd, e2)) {
+          overlaps.push(`${label} (${minutesToTime(s2)}–${minutesToTime(e2)})`);
+        } else {
+          if (candFullStart >= e2 && (candFullStart - e2) > 0 && (candFullStart - e2) < 15) {
+            tightGaps.push(`после «${label}» остаётся всего ${candFullStart - e2} мин`);
+          }
+          if (s2 >= candFullEnd && (s2 - candFullEnd) > 0 && (s2 - candFullEnd) < 15) {
+            tightGaps.push(`до «${label}» остаётся всего ${s2 - candFullEnd} мин`);
+          }
+        }
+      });
+
+      return { overlaps, tightGaps };
+    }
+
+    // Единый расчёт статистики дня
+    function computeDayTimeStats(isoDate) {
+      const boundStart = state.freeTimeMode === '24h' ? 0 : state.dayStartMins;
+      const boundEnd = state.freeTimeMode === '24h' ? 1440 : state.dayEndMins;
+      const capacity = Math.max(1, boundEnd - boundStart);
+
+      const dayEntries = state.entries
+        .filter(e => e.date === isoDate)
+        .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+      let totalEarned = 0;
+      let workMins = 0;
+      let commuteMins = 0;
+      let personalMins = 0;
+
+      const busyIntervals = [];
+      const workIntervals = [];
+      const personalIntervals = [];
+      const commuteIntervals = [];
+
+      dayEntries.forEach(entry => {
+        const dur = getEntryDurationMins(entry.startTime, entry.endTime);
+        const span = getFullSpanWithBuffers(entry);
+
+        if (entry.type === 'work') {
+          totalEarned += calculateEntryEarnings(entry);
+          workMins += dur;
+
+          const cBefore = Math.max(0, span.coreStart - span.fullStart);
+          const cAfter = Math.max(0, span.fullEnd - span.coreEnd);
+          commuteMins += (cBefore + cAfter);
+
+          workIntervals.push({ start: span.coreStart, end: span.coreEnd });
+          if (cBefore > 0) commuteIntervals.push({ start: span.fullStart, end: span.coreStart });
+          if (cAfter > 0) commuteIntervals.push({ start: span.coreEnd, end: span.fullEnd });
+
+          if (state.deductCommute) {
+            busyIntervals.push({ start: span.fullStart, end: span.fullEnd });
+          } else {
+            busyIntervals.push({ start: span.coreStart, end: span.coreEnd });
+          }
+        } else if (entry.type === 'personal') {
+          personalMins += dur;
+          const cBefore = Math.max(0, span.coreStart - span.fullStart);
+          const cAfter = Math.max(0, span.fullEnd - span.coreEnd);
+          commuteMins += (cBefore + cAfter);
+
+          if (entry.blocksFreeTime !== false) {
+            personalIntervals.push({ start: span.coreStart, end: span.coreEnd });
+            if (cBefore > 0) commuteIntervals.push({ start: span.fullStart, end: span.coreStart });
+            if (cAfter > 0) commuteIntervals.push({ start: span.coreEnd, end: span.fullEnd });
+
+            if (state.deductCommute) {
+              busyIntervals.push({ start: span.fullStart, end: span.fullEnd });
+            } else {
+              busyIntervals.push({ start: span.coreStart, end: span.coreEnd });
+            }
+          }
+        } else if (entry.type === 'commute') {
+          commuteMins += dur;
+          commuteIntervals.push({ start: span.coreStart, end: span.coreEnd });
+          if (state.deductCommute) {
+            busyIntervals.push({ start: span.coreStart, end: span.coreEnd });
+          }
+        }
+      });
+
+      const mergedBusy = mergeIntervals(busyIntervals);
+      const freeWindows = [];
+      let cursor = boundStart;
+
+      mergedBusy.forEach(iv => {
+        const ivStart = Math.max(iv.start, boundStart);
+        const ivEnd = Math.min(iv.end, boundEnd);
+        if (ivEnd <= ivStart) return;
+
+        if (ivStart > cursor) {
+          freeWindows.push({ start: cursor, end: ivStart, duration: ivStart - cursor });
+        }
+        cursor = Math.max(cursor, ivEnd);
+      });
+
+      if (cursor < boundEnd) {
+        freeWindows.push({ start: cursor, end: boundEnd, duration: boundEnd - cursor });
+      }
+
+      const calcInside = (arr) => {
+        const merged = mergeIntervals(arr);
+        let sum = 0;
+        merged.forEach(iv => {
+          const a = Math.max(iv.start, boundStart);
+          const b = Math.min(iv.end, boundEnd);
+          if (b > a) sum += (b - a);
+        });
+        return sum;
+      };
+
+      const workInsideBounds = calcInside(workIntervals);
+      const personalInsideBounds = calcInside(personalIntervals);
+      const commuteInsideBounds = state.deductCommute ? calcInside(commuteIntervals) : 0;
+
+      const freeMins = freeWindows.reduce((acc, w) => acc + w.duration, 0);
+      const freePercent = Math.round((freeMins / capacity) * 100);
+
+      return {
+        boundStart,
+        boundEnd,
+        capacity,
+        dayEntries,
+        totalEarned,
+        workMins,
+        commuteMins,
+        personalMins,
+        workInsideBounds,
+        personalInsideBounds,
+        commuteInsideBounds,
+        freeMins,
+        freePercent,
+        freeWindows
+      };
+    }
+
+    // ==================== НАВИГАЦИЯ ====================
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-bold bg-slate-950 text-emerald-400 shadow-xs border border-slate-700/80 transition-all';
+        } else {
+          btn.className = 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white transition-all';
+        }
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-btn-mobile py-2.5 text-xs font-extrabold text-center border-b-2 border-emerald-400 text-emerald-400 transition';
+        } else {
+          btn.className = 'nav-btn-mobile py-2.5 text-xs font-medium text-center border-b-2 border-transparent text-slate-400 transition';
+        }
+      });
+
+      if (tabName === 'calendar') {
+        renderCalendar();
+        renderDayTimeline();
+      } else if (tabName === 'rates') {
+        renderRates();
+      } else if (tabName === 'analytics') {
+        renderAnalytics();
+      }
+    }
+
+    // ==================== КАЛЕНДАРЬ ====================
+    function changeMonth(delta) {
+      currentViewMonth += delta;
+      if (currentViewMonth < 0) { currentViewMonth = 11; currentViewYear--; }
+      else if (currentViewMonth > 11) { currentViewMonth = 0; currentViewYear++; }
+      renderCalendar();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      currentViewYear = now.getFullYear();
+      currentViewMonth = now.getMonth();
+      selectedDate = toISODate(now);
+      renderCalendar();
+      renderDayTimeline();
+    }
+
+    function selectDay(isoDate) {
+      selectedDate = isoDate;
+      renderCalendar();
+      renderDayTimeline();
+    }
+
+    function renderCalendar() {
+      document.getElementById('calendarMonthTitle').textContent = `${MONTH_NAMES_NOM[currentViewMonth]} ${currentViewYear}`;
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDayOfMonth = new Date(currentViewYear, currentViewMonth, 1);
+      let startWeekday = firstDayOfMonth.getDay() - 1;
+      if (startWeekday < 0) startWeekday = 6;
+      const daysInMonth = new Date(currentViewYear, currentViewMonth + 1, 0).getDate();
+
+      for (let i = 0; i < startWeekday; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'min-h-[92px] sm:min-h-[112px] rounded-xl bg-slate-950/30';
+        grid.appendChild(emptyCell);
+      }
+
+      let monthEarned = 0;
+      let monthWorkMins = 0;
+      let monthCommuteMins = 0;
+      let monthActiveDays = 0;
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${currentViewYear}-${String(currentViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const stats = computeDayTimeStats(iso);
+        const workEntries = stats.dayEntries.filter(e => e.type === 'work');
+
+        monthEarned += stats.totalEarned;
+        monthWorkMins += stats.workMins;
+        monthCommuteMins += stats.commuteMins;
+        if (workEntries.length > 0) monthActiveDays++;
+
+        const isSelected = iso === selectedDate;
+        const isToday = iso === todayStr;
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.onclick = () => selectDay(iso);
+
+        let baseClasses = 'min-h-[92px] sm:min-h-[112px] p-1.5 sm:p-2 rounded-xl border text-left flex flex-col justify-between transition-all relative overflow-hidden ';
+        if (isSelected) {
+          baseClasses += 'bg-emerald-950/45 border-emerald-400 ring-2 ring-emerald-400/25 shadow-md ';
+        } else if (stats.dayEntries.length > 0) {
+          baseClasses += 'bg-slate-800/80 border-slate-700 hover:border-emerald-500/50 ';
+        } else {
+          baseClasses += 'bg-slate-950/50 border-slate-800/80 hover:bg-slate-800/40 ';
+        }
+        cell.className = baseClasses;
+
+        // Верхняя строка ячейки: число + цветные маркеры событий
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between w-full gap-1';
+
+        const numSpan = document.createElement('span');
+        numSpan.textContent = day;
+        numSpan.className = isToday
+          ? 'w-6 h-6 rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center shrink-0'
+          : `text-xs sm:text-sm font-bold shrink-0 ${isSelected ? 'text-emerald-300' : 'text-slate-300'}`;
+        topRow.appendChild(numSpan);
+
+        if (stats.dayEntries.length > 0) {
+          const dotsWrap = document.createElement('div');
+          dotsWrap.className = 'flex items-center gap-0.5 flex-wrap justify-end';
+          stats.dayEntries.slice(0, 4).forEach(entry => {
+            const dot = document.createElement('span');
+            dot.className = 'w-1.5 h-1.5 rounded-full';
+            if (entry.type === 'work') {
+              const r = state.rates.find(rt => rt.id === entry.rateId);
+              dot.style.backgroundColor = r ? r.color : '#2563eb';
+            } else if (entry.type === 'commute') {
+              dot.style.backgroundColor = '#f59e0b';
+            } else {
+              dot.style.backgroundColor = entry.color || '#4f46e5';
+            }
+            dotsWrap.appendChild(dot);
+          });
+          topRow.appendChild(dotsWrap);
+        }
+        cell.appendChild(topRow);
+
+        // Нижняя часть ячейки: чистый доход в zł + остаток свободного времени + мини-шкала
+        const bottomBox = document.createElement('div');
+        bottomBox.className = 'w-full mt-1 space-y-0.5';
+
+        if (stats.totalEarned > 0) {
+          const moneyDiv = document.createElement('div');
+          moneyDiv.className = 'text-[10px] sm:text-xs font-extrabold text-amber-300 truncate tabular-nums';
+          moneyDiv.textContent = `+${formatMoneyCompact(stats.totalEarned)}`;
+          bottomBox.appendChild(moneyDiv);
+        } else if (stats.dayEntries.length > 0) {
+          const first = stats.dayEntries[0];
+          const labelDiv = document.createElement('div');
+          labelDiv.className = 'text-[10px] font-semibold text-indigo-300 truncate';
+          labelDiv.textContent = `${first.icon || (first.type === 'commute' ? '🚌' : '📌')} ${first.title || 'План'}`;
+          bottomBox.appendChild(labelDiv);
+        }
+
+        // Остаток свободного времени за день
+        const freeDiv = document.createElement('div');
+        freeDiv.className = 'text-[9px] sm:text-[10px] font-bold text-emerald-400 truncate tabular-nums';
+        freeDiv.textContent = `Своб: ${formatDurationShort(stats.freeMins)}`;
+        bottomBox.appendChild(freeDiv);
+
+        // Трёхцветная мини-шкала времени (работа / тренировки и дела / свободное время)
+        const wPct = Math.min(100, Math.round((stats.workInsideBounds / stats.capacity) * 100));
+        const pPct = Math.min(100 - wPct, Math.round(((stats.personalInsideBounds + stats.commuteInsideBounds) / stats.capacity) * 100));
+        const fPct = Math.max(0, 100 - wPct - pPct);
+
+        const miniBar = document.createElement('div');
+        miniBar.className = 'w-full h-1.5 rounded-full bg-slate-900 overflow-hidden flex mt-0.5';
+        miniBar.innerHTML = `
+          <div class="h-full bg-blue-500" style="width: ${wPct}%"></div>
+          <div class="h-full bg-indigo-500" style="width: ${pPct}%"></div>
+          <div class="h-full bg-emerald-500/55" style="width: ${fPct}%"></div>
+        `;
+        bottomBox.appendChild(miniBar);
+
+        cell.appendChild(bottomBox);
+        grid.appendChild(cell);
+      }
+
+      document.getElementById('monthTotalMoneyPrimary').textContent = formatMoney(monthEarned);
+      const pureHourly = monthWorkMins > 0 ? (monthEarned / (monthWorkMins / 60)) : 0;
+      document.getElementById('monthPureHourly').textContent = `Ставка: ${pureHourly.toFixed(2)} zł/ч`;
+
+      document.getElementById('monthTotalTime').textContent = formatDuration(monthWorkMins);
+      document.getElementById('monthCommuteTime').textContent = `Дорога: ${formatDuration(monthCommuteMins)}`;
+      document.getElementById('monthActiveDays').textContent = `${monthActiveDays} дн.`;
+
+      const totalOccupied = monthWorkMins + monthCommuteMins;
+      const realHourly = totalOccupied > 0 ? (monthEarned / (totalOccupied / 60)) : 0;
+      document.getElementById('monthRealHourly').textContent = `${realHourly.toFixed(2)} zł/ч с дорогой`;
+    }
+
+    // ==================== ПРАВАЯ ПАНЕЛЬ ВЫБРАННОГО ДНЯ ====================
+    function setFreeTimeMode(mode) {
+      state.freeTimeMode = mode;
+      saveState();
+      renderCalendar();
+      renderDayTimeline();
+    }
+
+    function toggleDeductCommute() {
+      state.deductCommute = document.getElementById('deductCommuteToggle').checked;
+      saveState();
+      renderCalendar();
+      renderDayTimeline();
+      if (activeTab === 'analytics') renderAnalytics();
+    }
+
+    function onQuickBoundsChange() {
+      const startStr = document.getElementById('quickDayStart').value || '07:00';
+      const endStr = document.getElementById('quickDayEnd').value || '23:00';
+      const sMins = timeToMinutes(startStr);
+      let eMins = timeToMinutes(endStr);
+      if (endStr === '23:59') eMins = 1440;
+
+      if (eMins <= sMins) {
+        showToast('Конец дня должен быть позже начала дня', 'error');
+        document.getElementById('quickDayStart').value = minutesToTime(state.dayStartMins);
+        document.getElementById('quickDayEnd').value = state.dayEndMins === 1440 ? '23:59' : minutesToTime(state.dayEndMins);
+        return;
+      }
+
+      state.dayStartMins = sMins;
+      state.dayEndMins = eMins;
+      saveState();
+      renderCalendar();
+      renderDayTimeline();
+    }
+
+    function renderDayTimeline() {
+      const dateObj = parseISODate(selectedDate);
+      document.getElementById('selectedDayTitle').textContent =
+        `${WEEKDAY_NAMES[dateObj.getDay()]}, ${dateObj.getDate()} ${MONTH_NAMES_GEN[dateObj.getMonth()]}`;
+
+      const activeBtn = document.getElementById('modeActiveBtn');
+      const fullBtn = document.getElementById('mode24hBtn');
+      const boundsBox = document.getElementById('inlineDayBoundsBox');
+
+      if (state.freeTimeMode === 'active') {
+        activeBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 transition';
+        fullBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition';
+        boundsBox.classList.remove('hidden');
+      } else {
+        fullBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-500 text-slate-950 transition';
+        activeBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition';
+        boundsBox.classList.add('hidden');
+      }
+
+      document.getElementById('quickDayStart').value = minutesToTime(state.dayStartMins);
+      document.getElementById('quickDayEnd').value = state.dayEndMins === 1440 ? '23:59' : minutesToTime(state.dayEndMins);
+      document.getElementById('deductCommuteToggle').checked = state.deductCommute;
+
+      const stats = computeDayTimeStats(selectedDate);
+      const workShiftsCount = stats.dayEntries.filter(e => e.type === 'work').length;
+      const dayHourly = stats.workMins > 0 ? (stats.totalEarned / (stats.workMins / 60)) : 0;
+
+      // 4 карточки показателей дня
+      document.getElementById('dayIncomePrimary').textContent = formatMoney(stats.totalEarned);
+      document.getElementById('dayIncomeSub').textContent = `${workShiftsCount} смен • ${dayHourly.toFixed(2)} zł/ч`;
+
+      document.getElementById('heroFreeTimeText').textContent = formatDuration(stats.freeMins);
+      document.getElementById('heroFreeMinsSub').textContent = `${stats.freeMins} мин • Окон: ${stats.freeWindows.length}`;
+
+      document.getElementById('dayWorkSummary').textContent = formatDuration(stats.workMins);
+      document.getElementById('dayWorkMinsSub').textContent = `${stats.workMins} мин чистого времени`;
+
+      document.getElementById('dayPersonalAndCommuteSummary').textContent = `${formatDurationShort(stats.personalMins)} + ${stats.commuteMins}м`;
+      document.getElementById('dayFreePercentSummary').textContent = `Дорога: ${stats.commuteMins}м • Своб: ${stats.freePercent}%`;
+
+      renderDayVisualBar(stats);
+
+      const timelineItems = [];
+      stats.dayEntries.forEach(entry => {
+        const span = getFullSpanWithBuffers(entry);
+        const sortStart = state.deductCommute ? span.fullStart : span.coreStart;
+        timelineItems.push({ kind: 'entry', sortKey: sortStart, data: entry, span });
+      });
+      stats.freeWindows.forEach(win => {
+        timelineItems.push({ kind: 'free', sortKey: win.start, data: win });
+      });
+
+      timelineItems.sort((a, b) => {
+        if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+        return a.kind === 'free' ? -1 : 1;
+      });
+
+      document.getElementById('timelineCountBadge').textContent =
+        `Смен: ${workShiftsCount} • Дел: ${stats.dayEntries.filter(e => e.type !== 'work').length} • Окон: ${stats.freeWindows.length}`;
+
+      const container = document.getElementById('dayTimelineContainer');
+      container.innerHTML = timelineItems.map(item => {
+        if (item.kind === 'free') {
+          const w = item.data;
+          const startStr = minutesToTime(w.start);
+          const endStr = minutesToTime(w.end);
+          const endForForm = endStr === '24:00' ? '23:59' : endStr;
+          const isTight = w.duration < 15;
+
+          return `
+            <div class="p-3 rounded-xl border ${isTight ? 'border-amber-500/40 bg-amber-500/10' : 'border-emerald-500/35 bg-emerald-950/30'} transition">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full ${isTight ? 'bg-amber-400' : 'bg-emerald-400'} shrink-0"></span>
+                  <div>
+                    <div class="text-xs sm:text-sm font-extrabold ${isTight ? 'text-amber-200' : 'text-emerald-200'} tabular-nums">
+                      ${startStr} – ${endStr} • Свободно ${formatDurationShort(w.duration)}
+                    </div>
+                    <div class="text-[11px] font-medium ${isTight ? 'text-amber-400' : 'text-emerald-400/90'} tabular-nums">
+                      ${isTight ? `Короткое окно (${w.duration} мин)` : `Свободное окно (${w.duration} мин)`}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1 shrink-0">
+                  <button onclick="openWorkModalWithRange('${startStr}', '${endForForm}')"
+                    class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition">
+                    + Работа
+                  </button>
+                  <button onclick="openPersonalModalWithRange('${startStr}', '${endForForm}')"
+                    class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition">
+                    + Тренировка / Дело
+                  </button>
+                  <button onclick="openCommuteModalWithRange('${startStr}', '${endForForm}')"
+                    class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold transition">
+                    + Дорога / Буфер
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const e = item.data;
+        const span = item.span;
+        const durMins = getEntryDurationMins(e.startTime, e.endTime);
+
+        if (e.type === 'commute') {
+          return `
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 relative overflow-hidden">
+              <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500"></div>
+              <div class="pl-2 flex items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm">🚌</span>
+                    <span class="text-xs sm:text-sm font-bold text-amber-200">${escapeHtml(e.title || 'Дорога / буфер')}</span>
+                    <span class="text-xs font-extrabold text-amber-300 tabular-nums">${e.startTime} – ${e.endTime}</span>
+                    <span class="text-[11px] text-amber-400 tabular-nums">(${durMins} мин)</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="editCommuteEntry('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-amber-300 hover:bg-amber-500/20">Изменить</button>
+                  <button onclick="deleteEntry('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/15">Удалить</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const hasBuffers = span.bufBefore > 0 || span.bufAfter > 0;
+        const bufferBannerHtml = hasBuffers ? `
+          <div class="mb-2 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 flex flex-wrap items-center justify-between gap-1 text-[11px] text-amber-200 tabular-nums">
+            <span class="font-bold">🚌 С дорогой: ${minutesToTime(span.fullStart)} – ${minutesToTime(span.fullEnd)}</span>
+            <span>
+              ${span.bufBefore > 0 ? `ДО: ${span.bufBefore}м` : ''}
+              ${span.bufBefore > 0 && span.bufAfter > 0 ? ' • ' : ''}
+              ${span.bufAfter > 0 ? `ПОСЛЕ: ${span.bufAfter}м` : ''}
+            </span>
+          </div>
+        ` : '';
+
+        if (e.type === 'personal') {
+          const cardColor = e.color || '#4f46e5';
+          const isFreeCounted = e.blocksFreeTime === false;
+          return `
+            <div class="p-3.5 rounded-xl bg-slate-950/85 border border-slate-800 relative overflow-hidden">
+              <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background-color: ${cardColor}"></div>
+              <div class="pl-2">
+                ${bufferBannerHtml}
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-base leading-none">${escapeHtml(e.icon || '🏋️')}</span>
+                    <span class="text-sm font-extrabold text-white">${escapeHtml(e.title || 'Занятие')}</span>
+                    <span class="text-xs font-bold text-indigo-300 tabular-nums">${e.startTime} – ${e.endTime}</span>
+                    <span class="text-xs text-slate-400 tabular-nums">(${formatDurationShort(durMins)})</span>
+                    ${isFreeCounted ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">Остаётся свободным</span>` : ''}
+                  </div>
+                </div>
+                ${e.note ? `<div class="mt-1.5 text-xs text-slate-300 bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-800">${escapeHtml(e.note)}</div>` : ''}
+                <div class="flex items-center justify-end gap-1.5 mt-2 pt-2 border-t border-slate-800">
+                  <button onclick="openCopyModal('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800">Копировать</button>
+                  <button onclick="editPersonalEntry('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-indigo-400 hover:bg-indigo-500/15">Изменить</button>
+                  <button onclick="deleteEntry('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/15">Удалить</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Карточка рабочей смены
+        const rate = state.rates.find(r => r.id === e.rateId);
+        const color = rate ? rate.color : '#2563eb';
+        const rateTitle = rate ? rate.name : 'Ставка';
+        const earned = calculateEntryEarnings(e);
+
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-950/85 border border-slate-800 relative overflow-hidden">
+            <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background-color: ${color}"></div>
+            <div class="pl-2">
+              ${bufferBannerHtml}
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm sm:text-base font-extrabold text-white tabular-nums">${e.startTime} – ${e.endTime}</span>
+                    <span class="text-xs font-semibold text-slate-400 tabular-nums">(${formatDurationShort(durMins)} • ${durMins} мин)</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <span class="text-xs font-bold" style="color: ${color}">${escapeHtml(rateTitle)}</span>
+                    ${rate ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold tabular-nums">${rate.amount} zł / ${rate.intervalMinutes}м</span>` : ''}
+                  </div>
+                </div>
+
+                <div class="text-right shrink-0">
+                  <div class="text-sm sm:text-base font-extrabold text-emerald-400 tabular-nums">+${formatMoney(earned)}</div>
+                </div>
+              </div>
+
+              ${e.rateReason || e.note ? `
+                <div class="mt-2 space-y-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-xs text-slate-300 border border-slate-800">
+                  ${e.rateReason ? `<div><span class="text-slate-400">Ставка:</span> ${escapeHtml(e.rateReason)}</div>` : ''}
+                  ${e.note ? `<div><span class="text-slate-400">Заметка:</span> ${escapeHtml(e.note)}</div>` : ''}
+                </div>
+              ` : ''}
+
+              <div class="flex items-center justify-end gap-1.5 mt-2 pt-2 border-t border-slate-800">
+                <button onclick="openCopyModal('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800">Копировать</button>
+                <button onclick="editWorkEntry('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-blue-400 hover:bg-blue-500/15">Изменить</button>
+                <button onclick="deleteEntry('${e.id}')" class="px-2 py-1 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/15">Удалить</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDayVisualBar(stats) {
+      const bar = document.getElementById('dayVisualBar');
+      document.getElementById('barStartLabel').textContent = minutesToTime(stats.boundStart);
+      document.getElementById('barEndLabel').textContent = minutesToTime(stats.boundEnd);
+
+      bar.innerHTML = '';
+      const span = stats.capacity;
+
+      const drawSeg = (s, e, color, title) => {
+        const a = Math.max(s, stats.boundStart);
+        const b = Math.min(e, stats.boundEnd);
+        if (b <= a) return;
+        const leftPct = ((a - stats.boundStart) / span) * 100;
+        const widthPct = ((b - a) / span) * 100;
+        const div = document.createElement('div');
+        div.style.position = 'absolute';
+        div.style.left = `${leftPct}%`;
+        div.style.width = `${widthPct}%`;
+        div.style.height = '100%';
+        div.style.backgroundColor = color;
+        div.title = title;
+        bar.appendChild(div);
+      };
+
+      bar.style.position = 'relative';
+
+      stats.freeWindows.forEach(w => {
+        drawSeg(w.start, w.end, 'rgba(16, 185, 129, 0.35)', `Свободно: ${minutesToTime(w.start)}–${minutesToTime(w.end)}`);
+      });
+
+      stats.dayEntries.forEach(entry => {
+        const sObj = getFullSpanWithBuffers(entry);
+        if (entry.type === 'commute') {
+          if (state.deductCommute) drawSeg(sObj.coreStart, sObj.coreEnd, '#f59e0b', `${entry.title}: ${entry.startTime}–${entry.endTime}`);
+        } else if (entry.type === 'personal' && entry.blocksFreeTime === false) {
+          return;
+        } else {
+          if (state.deductCommute && sObj.bufBefore > 0) {
+            drawSeg(sObj.fullStart, sObj.coreStart, '#f59e0b', `Дорога ДО: ${minutesToTime(sObj.fullStart)}–${entry.startTime}`);
+          }
+          const mainColor = entry.type === 'work' ? '#2563eb' : (entry.color || '#4f46e5');
+          drawSeg(sObj.coreStart, sObj.coreEnd, mainColor, `${entry.startTime}–${entry.endTime}`);
+          if (state.deductCommute && sObj.bufAfter > 0) {
+            drawSeg(sObj.coreEnd, sObj.fullEnd, '#f59e0b', `Дорога ПОСЛЕ: ${entry.endTime}–${minutesToTime(sObj.fullEnd)}`);
+          }
+        }
+      });
+    }
+
+    // ==================== СЕЛЕКТОРЫ ВРЕМЕНИ И СДВИГ ПО МИНУТАМ ====================
+    function populateAllTimeSelectors() {
+      const prefixes = ['workStart', 'workEnd', 'personalStart', 'personalEnd', 'commuteStart', 'commuteEnd'];
+      prefixes.forEach(prefix => {
+        const hSel = document.getElementById(`${prefix}Hour`);
+        const mSel = document.getElementById(`${prefix}Min`);
+        if (!hSel || !mSel) return;
+        hSel.innerHTML = '';
+        mSel.innerHTML = '';
+        for (let h = 0; h < 24; h++) {
+          const val = String(h).padStart(2, '0');
+          hSel.add(new Option(val, val));
+        }
+        for (let m = 0; m < 60; m++) {
+          const val = String(m).padStart(2, '0');
+          mSel.add(new Option(val, val));
+        }
+      });
+    }
+
+    function setPairTime(prefix, hhmm) {
+      const [h, m] = (hhmm === '24:00' ? '23:59' : hhmm).split(':');
+      document.getElementById(`${prefix}Hour`).value = h || '09';
+      document.getElementById(`${prefix}Min`).value = m || '00';
+    }
+
+    function getPairTime(prefix) {
+      const h = document.getElementById(`${prefix}Hour`).value;
+      const m = document.getElementById(`${prefix}Min`).value;
+      return `${h}:${m}`;
+    }
+
+    function shiftTime(prefix, deltaMins) {
+      const currentMins = timeToMinutes(getPairTime(prefix));
+      setPairTime(prefix, minutesToTime(currentMins + deltaMins));
+      if (prefix.startsWith('work')) updateWorkPreview();
+      else if (prefix.startsWith('personal')) updatePersonalPreview();
+      else updateCommutePreview();
+    }
+
+    function applyDurationPreset(group, mins) {
+      const startMins = timeToMinutes(getPairTime(`${group}Start`));
+      setPairTime(`${group}End`, minutesToTime(startMins + mins));
+      if (group === 'work') updateWorkPreview();
+      else if (group === 'personal') updatePersonalPreview();
+      else updateCommutePreview();
+    }
+
+    // ==================== МОДАЛЬНОЕ ОКНО: РАБОЧАЯ СМЕНА ====================
+    function openWorkModalWithRange(startStr, endStr) {
+      openWorkModal(null);
+      const bufBefore = parseInt(document.getElementById('workBufferBefore').value, 10) || 0;
+      const bufAfter = parseInt(document.getElementById('workBufferAfter').value, 10) || 0;
+      const sMins = timeToMinutes(startStr);
+      const eMins = timeToMinutes(endStr);
+
+      if ((eMins - sMins) > (bufBefore + bufAfter + 15)) {
+        setPairTime('workStart', minutesToTime(sMins + bufBefore));
+        setPairTime('workEnd', minutesToTime(eMins - bufAfter));
+      } else {
+        setPairTime('workStart', startStr);
+        setPairTime('workEnd', endStr);
+      }
+      updateWorkPreview();
+    }
+
+    function openWorkModal(entryToEdit = null) {
+      const modal = document.getElementById('workModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      selectedWorkRepeatWeekdays.clear();
+      document.getElementById('workRepeatEnabled').checked = false;
+      document.getElementById('workRepeatControls').classList.add('hidden');
+      syncWorkRepeatWeekdaysUI();
+
+      const rateSelect = document.getElementById('workRateId');
+      rateSelect.innerHTML = state.rates.length === 0
+        ? '<option value="">Сначала создайте ставку</option>'
+        : state.rates.map(r => `<option value="${r.id}">${escapeHtml(r.name)} (${r.amount} zł / ${r.intervalMinutes}м)</option>`).join('');
+
+      if (entryToEdit) {
+        document.getElementById('workModalTitle').textContent = 'Редактировать рабочую смену';
+        document.getElementById('workEntryId').value = entryToEdit.id;
+        document.getElementById('workDate').value = entryToEdit.date;
+        if (entryToEdit.rateId) rateSelect.value = entryToEdit.rateId;
+        setPairTime('workStart', entryToEdit.startTime);
+        setPairTime('workEnd', entryToEdit.endTime);
+        document.getElementById('workBufferBefore').value = entryToEdit.bufferBefore || 0;
+        document.getElementById('workBufferAfter').value = entryToEdit.bufferAfter || 0;
+        document.getElementById('workRateReason').value = entryToEdit.rateReason || '';
+        document.getElementById('workNote').value = entryToEdit.note || '';
+        document.getElementById('workRepeatWrapper').classList.add('hidden');
+      } else {
+        document.getElementById('workModalTitle').textContent = 'Новая рабочая смена';
+        document.getElementById('workEntryId').value = '';
+        document.getElementById('workDate').value = selectedDate;
+        document.getElementById('workNote').value = '';
+        document.getElementById('workRepeatWrapper').classList.remove('hidden');
+
+        const defaultRate = state.rates[0];
+        const defaultDur = defaultRate && defaultRate.intervalMinutes > 1 ? defaultRate.intervalMinutes : 60;
+        const bufBefore = defaultRate ? (defaultRate.defaultBufferBefore || 0) : 0;
+        const bufAfter = defaultRate ? (defaultRate.defaultBufferAfter || 0) : 0;
+
+        document.getElementById('workBufferBefore').value = bufBefore;
+        document.getElementById('workBufferAfter').value = bufAfter;
+
+        const stats = computeDayTimeStats(selectedDate);
+        if (stats.freeWindows.length > 0) {
+          const w = stats.freeWindows[0];
+          const s = Math.min(1438, w.start + bufBefore);
+          const e = Math.min(w.end, s + defaultDur, 1439);
+          setPairTime('workStart', minutesToTime(s));
+          setPairTime('workEnd', minutesToTime(e > s ? e : Math.min(1439, s + 30)));
+        } else {
+          setPairTime('workStart', '09:00');
+          setPairTime('workEnd', minutesToTime(540 + defaultDur));
+        }
+        onWorkRateChange(true);
+      }
+
+      renderWorkQuickDurationButtons();
+      updateWorkPreview();
+    }
+
+    function toggleWorkRepeatOptions() {
+      const enabled = document.getElementById('workRepeatEnabled').checked;
+      const box = document.getElementById('workRepeatControls');
+      if (enabled) {
+        box.classList.remove('hidden');
+        if (selectedWorkRepeatWeekdays.size === 0) {
+          const dObj = parseISODate(document.getElementById('workDate').value || selectedDate);
+          selectedWorkRepeatWeekdays.add(dObj.getDay());
+          syncWorkRepeatWeekdaysUI();
+        }
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function toggleWorkRepeatWeekday(wd) {
+      if (selectedWorkRepeatWeekdays.has(wd)) selectedWorkRepeatWeekdays.delete(wd);
+      else selectedWorkRepeatWeekdays.add(wd);
+      syncWorkRepeatWeekdaysUI();
+    }
+
+    function syncWorkRepeatWeekdaysUI() {
+      document.querySelectorAll('.work-repeat-wd-btn').forEach(btn => {
+        const wd = Number(btn.dataset.wwd);
+        btn.className = selectedWorkRepeatWeekdays.has(wd)
+          ? 'work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold border border-blue-500 bg-blue-600 text-white transition'
+          : 'work-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
+      });
+    }
+
+    function closeWorkModal() {
+      document.getElementById('workModal').classList.add('hidden');
+      document.getElementById('workModal').classList.remove('flex');
+    }
+
+    function editWorkEntry(id) {
+      const entry = state.entries.find(e => e.id === id);
+      if (entry) openWorkModal(entry);
+    }
+
+    function onWorkRateChange(applyDefaults = false) {
+      const rateId = document.getElementById('workRateId').value;
+      const rate = state.rates.find(r => r.id === rateId);
+      if (rate && applyDefaults) {
+        document.getElementById('workRateReason').value = rate.reason || '';
+        document.getElementById('workBufferBefore').value = rate.defaultBufferBefore || 0;
+        document.getElementById('workBufferAfter').value = rate.defaultBufferAfter || 0;
+      }
+      renderWorkQuickDurationButtons();
+      updateWorkPreview();
+    }
+
+    function renderWorkQuickDurationButtons() {
+      const container = document.getElementById('workQuickDurationsContainer');
+      const rateId = document.getElementById('workRateId').value;
+      const rate = state.rates.find(r => r.id === rateId);
+
+      const buttons = [];
+      if (rate && rate.intervalMinutes > 1) {
+        buttons.push(`
+          <button type="button" onclick="applyDurationPreset('work', ${rate.intervalMinutes})"
+            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+            +${rate.intervalMinutes} мин (1 ставка)
+          </button>
+        `);
+      }
+
+      [30, 45, 60, 120, 240, 480].forEach(m => {
+        if (rate && rate.intervalMinutes === m) return;
+        const label = m >= 60 ? `+${m / 60} ч` : `+${m} мин`;
+        buttons.push(`
+          <button type="button" onclick="applyDurationPreset('work', ${m})"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            ${label}
+          </button>
+        `);
+      });
+
+      container.innerHTML = buttons.join('');
+    }
+
+    function updateWorkPreview() {
+      const date = document.getElementById('workDate').value || selectedDate;
+      const editId = document.getElementById('workEntryId').value || null;
+      const startTime = getPairTime('workStart');
+      const endTime = getPairTime('workEnd');
+      const rateId = document.getElementById('workRateId').value;
+      const bufBefore = Math.max(0, parseInt(document.getElementById('workBufferBefore').value, 10) || 0);
+      const bufAfter = Math.max(0, parseInt(document.getElementById('workBufferAfter').value, 10) || 0);
+
+      const sMins = timeToMinutes(startTime);
+      const eMins = timeToMinutes(endTime);
+      const isOvernight = eMins < sMins;
+      const durMins = getEntryDurationMins(startTime, endTime);
+
+      document.getElementById('workPreviewDuration').textContent = `${formatDuration(durMins)} (${durMins} мин)`;
+      document.getElementById('workOvernightBadge').classList.toggle('hidden', !isOvernight);
+
+      const totalOccupied = durMins + bufBefore + bufAfter;
+      document.getElementById('workFullOccupiedHint').textContent =
+        `С учётом дороги: ${minutesToTime(Math.max(0, sMins - bufBefore))} – ${minutesToTime(Math.min(1440, (isOvernight ? eMins + 1440 : eMins) + bufAfter))} (всего занято ${formatDurationShort(totalOccupied)})`;
+
+      const earned = calculateEntryEarnings({ type: 'work', startTime, endTime, rateId });
+      document.getElementById('workPreviewEarned').textContent = formatMoney(earned);
+
+      const rate = state.rates.find(r => r.id === rateId);
+      document.getElementById('workPreviewFormula').textContent = rate
+        ? `(${durMins} мин / ${rate.intervalMinutes} мин) × ${rate.amount} zł`
+        : '';
+
+      const warnBox = document.getElementById('workOverlapWarning');
+      if (!isOvernight && durMins > 0) {
+        const candStart = state.deductCommute ? Math.max(0, sMins - bufBefore) : sMins;
+        const candEnd = state.deductCommute ? Math.min(1440, eMins + bufAfter) : eMins;
+        const check = analyzeCandidateInterval(date, candStart, candEnd, editId);
+        const messages = [];
+        if (check.overlaps.length > 0) messages.push(`⚠️ Пересечение по времени: ${check.overlaps.join(', ')}`);
+        if (check.tightGaps.length > 0) messages.push(`⏱️ Внимание: ${check.tightGaps.join('; ')}`);
+
+        if (messages.length > 0) {
+          warnBox.innerHTML = messages.join('<br>');
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      } else {
+        warnBox.classList.add('hidden');
+      }
+    }
+
+    function saveWorkEntry(event) {
+      event.preventDefault();
+      const id = document.getElementById('workEntryId').value;
+      const date = document.getElementById('workDate').value;
+      const rateId = document.getElementById('workRateId').value;
+      const startTime = getPairTime('workStart');
+      const endTime = getPairTime('workEnd');
+      const bufferBefore = Math.max(0, parseInt(document.getElementById('workBufferBefore').value, 10) || 0);
+      const bufferAfter = Math.max(0, parseInt(document.getElementById('workBufferAfter').value, 10) || 0);
+      const rateReason = document.getElementById('workRateReason').value.trim();
+      const note = document.getElementById('workNote').value.trim();
+
+      if (!rateId) {
+        showToast('Сначала добавьте источник дохода во вкладке «Рабочая схема»', 'error');
+        return;
+      }
+
+      if (getEntryDurationMins(startTime, endTime) === 0) {
+        showToast('Время начала и окончания не может совпадать', 'error');
+        return;
+      }
+
+      const baseEntryObj = {
+        type: 'work',
+        startTime,
+        endTime,
+        bufferBefore,
+        bufferAfter,
+        rateId,
+        rateReason,
+        note,
+        isDemo: false
+      };
+
+      if (id) {
+        const idx = state.entries.findIndex(e => e.id === id);
+        if (idx !== -1) state.entries[idx] = { ...baseEntryObj, id, date };
+        showToast('Рабочая смена обновлена');
+      } else {
+        const repeatEnabled = document.getElementById('workRepeatEnabled').checked;
+        if (repeatEnabled && selectedWorkRepeatWeekdays.size > 0) {
+          const weeks = parseInt(document.getElementById('workRepeatWeeks').value, 10) || 4;
+          const startDateObj = parseISODate(date);
+          const totalDays = weeks * 7;
+          let added = 0;
+          for (let offset = 0; offset < totalDays; offset++) {
+            const d = new Date(startDateObj);
+            d.setDate(startDateObj.getDate() + offset);
+            const iso = toISODate(d);
+            if (iso === date || selectedWorkRepeatWeekdays.has(d.getDay())) {
+              state.entries.push({ ...baseEntryObj, id: `work_${Date.now()}_${offset}`, date: iso });
+              added++;
+            }
+          }
+          showToast(`Добавлено смен: ${added}`);
+        } else {
+          state.entries.push({ ...baseEntryObj, id: `work_${Date.now()}`, date });
+          showToast('Рабочая смена добавлена');
+        }
+      }
+
+      selectedDate = date;
+      const dObj = parseISODate(date);
+      currentViewYear = dObj.getFullYear();
+      currentViewMonth = dObj.getMonth();
+
+      saveState();
+      closeWorkModal();
+      renderCalendar();
+      renderDayTimeline();
+      if (activeTab === 'analytics') renderAnalytics();
+    }
+
+    // ==================== МОДАЛЬНОЕ ОКНО: ТРЕНИРОВКА / ДЕЛО ====================
+    function renderPersonalPresets() {
+      const grid = document.getElementById('personalPresetsGrid');
+      grid.innerHTML = PERSONAL_PRESETS.map((p, idx) => `
+        <button type="button" onclick="applyPersonalPreset(${idx})"
+          class="p-2 rounded-xl bg-slate-950 hover:bg-indigo-500/15 border border-slate-800 hover:border-indigo-500/40 flex flex-col items-center justify-center gap-1 transition text-center">
+          <span class="text-base leading-none">${p.icon}</span>
+          <span class="text-[10px] font-semibold text-slate-300 leading-tight truncate w-full">${p.title}</span>
+        </button>
+      `).join('');
+    }
+
+    function applyPersonalPreset(idx) {
+      const p = PERSONAL_PRESETS[idx];
+      if (!p) return;
+      document.getElementById('personalIcon').value = p.icon;
+      document.getElementById('personalTitle').value = p.title;
+      document.getElementById('personalBufferBefore').value = p.bufBefore;
+      document.getElementById('personalBufferAfter').value = p.bufAfter;
+      selectPersonalColor(p.color);
+
+      const startMins = timeToMinutes(getPairTime('personalStart'));
+      setPairTime('personalEnd', minutesToTime(Math.min(1439, startMins + p.duration)));
+      updatePersonalPreview();
+    }
+
+    function renderPersonalColorPicker() {
+      const container = document.getElementById('personalColorPicker');
+      container.innerHTML = PERSONAL_COLORS.map(hex => `
+        <button type="button" onclick="selectPersonalColor('${hex}')" data-pcolor="${hex}"
+          class="pcolor-swatch w-7 h-7 rounded-full border-2 border-transparent transition-transform hover:scale-110"
+          style="background-color: ${hex}"></button>
+      `).join('');
+    }
+
+    function selectPersonalColor(hex) {
+      document.getElementById('personalColor').value = hex;
+      document.querySelectorAll('.pcolor-swatch').forEach(btn => {
+        btn.style.borderColor = btn.dataset.pcolor === hex ? '#ffffff' : 'transparent';
+      });
+    }
+
+    function openPersonalModalWithRange(startStr, endStr) {
+      openPersonalModal(null);
+      const sMins = timeToMinutes(startStr);
+      const eMins = timeToMinutes(endStr);
+      if ((eMins - sMins) > 65) {
+        setPairTime('personalStart', minutesToTime(sMins + 20));
+        setPairTime('personalEnd', minutesToTime(eMins - 25));
+      } else {
+        setPairTime('personalStart', startStr);
+        setPairTime('personalEnd', endStr);
+        document.getElementById('personalBufferBefore').value = 0;
+        document.getElementById('personalBufferAfter').value = 0;
+      }
+      updatePersonalPreview();
+    }
+
+    function openPersonalModal(entryToEdit = null) {
+      const modal = document.getElementById('personalModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      selectedRepeatWeekdays.clear();
+      document.getElementById('personalRepeatEnabled').checked = false;
+      document.getElementById('personalRepeatControls').classList.add('hidden');
+      syncRepeatWeekdaysUI();
+
+      if (entryToEdit) {
+        document.getElementById('personalModalTitle').textContent = 'Редактировать занятие';
+        document.getElementById('personalEntryId').value = entryToEdit.id;
+        document.getElementById('personalIcon').value = entryToEdit.icon || '🏋️';
+        document.getElementById('personalTitle').value = entryToEdit.title || 'Тренировка';
+        document.getElementById('personalDate').value = entryToEdit.date;
+        setPairTime('personalStart', entryToEdit.startTime);
+        setPairTime('personalEnd', entryToEdit.endTime);
+        document.getElementById('personalBufferBefore').value = entryToEdit.bufferBefore || 0;
+        document.getElementById('personalBufferAfter').value = entryToEdit.bufferAfter || 0;
+        document.getElementById('personalNote').value = entryToEdit.note || '';
+        document.getElementById('personalBlocksFreeTime').checked = entryToEdit.blocksFreeTime !== false;
+        selectPersonalColor(entryToEdit.color || '#4f46e5');
+        document.getElementById('personalRepeatWrapper').classList.add('hidden');
+      } else {
+        document.getElementById('personalModalTitle').textContent = 'Тренировка / заполнить свободное время';
+        document.getElementById('personalEntryId').value = '';
+        document.getElementById('personalIcon').value = '🏋️';
+        document.getElementById('personalTitle').value = 'Тренировка';
+        document.getElementById('personalDate').value = selectedDate;
+        document.getElementById('personalBufferBefore').value = 20;
+        document.getElementById('personalBufferAfter').value = 25;
+        document.getElementById('personalNote').value = '';
+        document.getElementById('personalBlocksFreeTime').checked = true;
+        selectPersonalColor('#4f46e5');
+        document.getElementById('personalRepeatWrapper').classList.remove('hidden');
+
+        const stats = computeDayTimeStats(selectedDate);
+        if (stats.freeWindows.length > 0) {
+          const w = stats.freeWindows[0];
+          const s = Math.min(1438, w.start + 20);
+          const e = Math.min(w.end, s + 90, 1439);
+          setPairTime('personalStart', minutesToTime(s));
+          setPairTime('personalEnd', minutesToTime(e > s ? e : Math.min(1439, s + 30)));
+        } else {
+          setPairTime('personalStart', '17:30');
+          setPairTime('personalEnd', '19:00');
+        }
+      }
+
+      updatePersonalPreview();
+    }
+
+    function closePersonalModal() {
+      document.getElementById('personalModal').classList.add('hidden');
+      document.getElementById('personalModal').classList.remove('flex');
+    }
+
+    function editPersonalEntry(id) {
+      const entry = state.entries.find(e => e.id === id);
+      if (entry) openPersonalModal(entry);
+    }
+
+    function updatePersonalPreview() {
+      const date = document.getElementById('personalDate').value || selectedDate;
+      const editId = document.getElementById('personalEntryId').value || null;
+      const startTime = getPairTime('personalStart');
+      const endTime = getPairTime('personalEnd');
+      const bufBefore = Math.max(0, parseInt(document.getElementById('personalBufferBefore').value, 10) || 0);
+      const bufAfter = Math.max(0, parseInt(document.getElementById('personalBufferAfter').value, 10) || 0);
+
+      const sMins = timeToMinutes(startTime);
+      const eMins = timeToMinutes(endTime);
+      const durMins = getEntryDurationMins(startTime, endTime);
+
+      document.getElementById('personalDurationPreview').textContent =
+        `Длительность: ${formatDuration(durMins)}${(bufBefore + bufAfter) > 0 ? ` + дорога/сборы ${bufBefore + bufAfter} мин` : ''}`;
+
+      const warnBox = document.getElementById('personalOverlapWarning');
+      if (eMins > sMins) {
+        const candStart = state.deductCommute ? Math.max(0, sMins - bufBefore) : sMins;
+        const candEnd = state.deductCommute ? Math.min(1440, eMins + bufAfter) : eMins;
+        const check = analyzeCandidateInterval(date, candStart, candEnd, editId);
+        const messages = [];
+        if (check.overlaps.length > 0) messages.push(`⚠️ Пересечение: ${check.overlaps.join(', ')}`);
+        if (check.tightGaps.length > 0) messages.push(`⏱️ Внимание: ${check.tightGaps.join('; ')}`);
+
+        if (messages.length > 0) {
+          warnBox.innerHTML = messages.join('<br>');
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      } else {
+        warnBox.classList.add('hidden');
+      }
+    }
+
+    function toggleRepeatOptions() {
+      const enabled = document.getElementById('personalRepeatEnabled').checked;
+      const box = document.getElementById('personalRepeatControls');
+      if (enabled) {
+        box.classList.remove('hidden');
+        if (selectedRepeatWeekdays.size === 0) {
+          const dObj = parseISODate(document.getElementById('personalDate').value || selectedDate);
+          selectedRepeatWeekdays.add(dObj.getDay());
+          syncRepeatWeekdaysUI();
+        }
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function toggleRepeatWeekday(wd) {
+      if (selectedRepeatWeekdays.has(wd)) selectedRepeatWeekdays.delete(wd);
+      else selectedRepeatWeekdays.add(wd);
+      syncRepeatWeekdaysUI();
+    }
+
+    function syncRepeatWeekdaysUI() {
+      document.querySelectorAll('.repeat-wd-btn').forEach(btn => {
+        const wd = Number(btn.dataset.wd);
+        btn.className = selectedRepeatWeekdays.has(wd)
+          ? 'repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold border border-indigo-500 bg-indigo-600 text-white transition'
+          : 'repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
+      });
+    }
+
+    function savePersonalEntry(event) {
+      event.preventDefault();
+      const id = document.getElementById('personalEntryId').value;
+      const icon = document.getElementById('personalIcon').value.trim() || '🏋️';
+      const title = document.getElementById('personalTitle').value.trim() || 'Занятие';
+      const date = document.getElementById('personalDate').value;
+      const startTime = getPairTime('personalStart');
+      const endTime = getPairTime('personalEnd');
+      const bufferBefore = Math.max(0, parseInt(document.getElementById('personalBufferBefore').value, 10) || 0);
+      const bufferAfter = Math.max(0, parseInt(document.getElementById('personalBufferAfter').value, 10) || 0);
+      const note = document.getElementById('personalNote').value.trim();
+      const color = document.getElementById('personalColor').value;
+
+      if (getEntryDurationMins(startTime, endTime) === 0) {
+        showToast('Время начала и окончания не может совпадать', 'error');
+        return;
+      }
+
+      const baseObj = {
+        type: 'personal',
+        icon,
+        title,
+        startTime,
+        endTime,
+        bufferBefore,
+        bufferAfter,
+        blocksFreeTime: document.getElementById('personalBlocksFreeTime').checked,
+        note,
+        color,
+        isDemo: false
+      };
+
+      if (id) {
+        const idx = state.entries.findIndex(e => e.id === id);
+        if (idx !== -1) state.entries[idx] = { ...baseObj, id, date };
+        showToast('Занятие обновлено');
+      } else {
+        const repeatEnabled = document.getElementById('personalRepeatEnabled').checked;
+        if (repeatEnabled && selectedRepeatWeekdays.size > 0) {
+          const weeks = parseInt(document.getElementById('personalRepeatWeeks').value, 10) || 4;
+          const startDateObj = parseISODate(date);
+          const totalDays = weeks * 7;
+          let added = 0;
+          for (let offset = 0; offset < totalDays; offset++) {
+            const d = new Date(startDateObj);
+            d.setDate(startDateObj.getDate() + offset);
+            const iso = toISODate(d);
+            if (iso === date || selectedRepeatWeekdays.has(d.getDay())) {
+              state.entries.push({ ...baseObj, id: `pers_${Date.now()}_${offset}`, date: iso });
+              added++;
+            }
+          }
+          showToast(`Запланировано занятий: ${added}`);
+        } else {
+          state.entries.push({ ...baseObj, id: `pers_${Date.now()}`, date });
+          showToast('Свободное время заполнено');
+        }
+      }
+
+      selectedDate = date;
+      const dObj = parseISODate(date);
+      currentViewYear = dObj.getFullYear();
+      currentViewMonth = dObj.getMonth();
+
+      saveState();
+      closePersonalModal();
+      renderCalendar();
+      renderDayTimeline();
+      if (activeTab === 'analytics') renderAnalytics();
+    }
+
+    // ==================== МОДАЛЬНОЕ ОКНО: ДОРОГА / БУФЕР ====================
+    function openCommuteModalWithRange(startStr, endStr) {
+      openCommuteModal(null);
+      setPairTime('commuteStart', startStr);
+      setPairTime('commuteEnd', endStr);
+      updateCommutePreview();
+    }
+
+    function openCommuteModal(entryToEdit = null) {
+      const modal = document.getElementById('commuteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      selectedCommuteRepeatWeekdays.clear();
+      document.getElementById('commuteRepeatEnabled').checked = false;
+      document.getElementById('commuteRepeatControls').classList.add('hidden');
+      syncCommuteRepeatWeekdaysUI();
+
+      if (entryToEdit) {
+        document.getElementById('commuteModalTitle').textContent = 'Редактировать дорогу / буфер';
+        document.getElementById('commuteEntryId').value = entryToEdit.id;
+        document.getElementById('commuteTitle').value = entryToEdit.title || 'Дорога';
+        document.getElementById('commuteDate').value = entryToEdit.date;
+        setPairTime('commuteStart', entryToEdit.startTime);
+        setPairTime('commuteEnd', entryToEdit.endTime);
+        document.getElementById('commuteRepeatWrapper').classList.add('hidden');
+      } else {
+        document.getElementById('commuteModalTitle').textContent = '🚌 Добавить дорогу / буфер';
+        document.getElementById('commuteEntryId').value = '';
+        document.getElementById('commuteTitle').value = 'Дорога на работу';
+        document.getElementById('commuteDate').value = selectedDate;
+        document.getElementById('commuteRepeatWrapper').classList.remove('hidden');
+
+        const stats = computeDayTimeStats(selectedDate);
+        if (stats.freeWindows.length > 0) {
+          const w = stats.freeWindows[0];
+          setPairTime('commuteStart', minutesToTime(w.start));
+          setPairTime('commuteEnd', minutesToTime(Math.min(w.end, w.start + 30)));
+        } else {
+          setPairTime('commuteStart', '08:25');
+          setPairTime('commuteEnd', '09:00');
+        }
+      }
+      updateCommutePreview();
+    }
+
+    function toggleCommuteRepeatOptions() {
+      const enabled = document.getElementById('commuteRepeatEnabled').checked;
+      const box = document.getElementById('commuteRepeatControls');
+      if (enabled) {
+        box.classList.remove('hidden');
+        if (selectedCommuteRepeatWeekdays.size === 0) {
+          const dObj = parseISODate(document.getElementById('commuteDate').value || selectedDate);
+          selectedCommuteRepeatWeekdays.add(dObj.getDay());
+          syncCommuteRepeatWeekdaysUI();
+        }
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function toggleCommuteRepeatWeekday(wd) {
+      if (selectedCommuteRepeatWeekdays.has(wd)) selectedCommuteRepeatWeekdays.delete(wd);
+      else selectedCommuteRepeatWeekdays.add(wd);
+      syncCommuteRepeatWeekdaysUI();
+    }
+
+    function syncCommuteRepeatWeekdaysUI() {
+      document.querySelectorAll('.commute-repeat-wd-btn').forEach(btn => {
+        const wd = Number(btn.dataset.cwd);
+        btn.className = selectedCommuteRepeatWeekdays.has(wd)
+          ? 'commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold border border-amber-500 bg-amber-500 text-slate-950 transition'
+          : 'commute-repeat-wd-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 transition';
+      });
+    }
+
+    function closeCommuteModal() {
+      document.getElementById('commuteModal').classList.add('hidden');
+      document.getElementById('commuteModal').classList.remove('flex');
+    }
+
+    function editCommuteEntry(id) {
+      const entry = state.entries.find(e => e.id === id);
+      if (entry) openCommuteModal(entry);
+    }
+
+    function updateCommutePreview() {
+      const date = document.getElementById('commuteDate').value || selectedDate;
+      const editId = document.getElementById('commuteEntryId').value || null;
+      const startTime = getPairTime('commuteStart');
+      const endTime = getPairTime('commuteEnd');
+      const dur = getEntryDurationMins(startTime, endTime);
+
+      document.getElementById('commuteDurationPreview').textContent = `Длительность дороги / буфера: ${formatDuration(dur)} (${dur} мин)`;
+
+      const warnBox = document.getElementById('commuteOverlapWarning');
+      const sMins = timeToMinutes(startTime);
+      const eMins = timeToMinutes(endTime);
+      if (eMins > sMins) {
+        const check = analyzeCandidateInterval(date, sMins, eMins, editId);
+        if (check.overlaps.length > 0) {
+          warnBox.textContent = `⚠️ Пересечение: ${check.overlaps.join(', ')}`;
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      } else {
+        warnBox.classList.add('hidden');
+      }
+    }
+
+    function saveCommuteEntry(event) {
+      event.preventDefault();
+      const id = document.getElementById('commuteEntryId').value;
+      const title = document.getElementById('commuteTitle').value.trim() || 'Дорога';
+      const date = document.getElementById('commuteDate').value;
+      const startTime = getPairTime('commuteStart');
+      const endTime = getPairTime('commuteEnd');
+
+      if (getEntryDurationMins(startTime, endTime) === 0) {
+        showToast('Укажите длительность больше 0 минут', 'error');
+        return;
+      }
+
+      const baseObj = { type: 'commute', title, startTime, endTime, isDemo: false };
+      if (id) {
+        const idx = state.entries.findIndex(e => e.id === id);
+        if (idx !== -1) state.entries[idx] = { ...baseObj, id, date };
+        showToast('Дорога / буфер обновлены');
+      } else {
+        const repeatEnabled = document.getElementById('commuteRepeatEnabled').checked;
+        if (repeatEnabled && selectedCommuteRepeatWeekdays.size > 0) {
+          const weeks = parseInt(document.getElementById('commuteRepeatWeeks').value, 10) || 4;
+          const startDateObj = parseISODate(date);
+          const totalDays = weeks * 7;
+          let added = 0;
+          for (let offset = 0; offset < totalDays; offset++) {
+            const d = new Date(startDateObj);
+            d.setDate(startDateObj.getDate() + offset);
+            const iso = toISODate(d);
+            if (iso === date || selectedCommuteRepeatWeekdays.has(d.getDay())) {
+              state.entries.push({ ...baseObj, id: `comm_${Date.now()}_${offset}`, date: iso });
+              added++;
+            }
+          }
+          showToast(`Добавлено записей дороги: ${added}`);
+        } else {
+          state.entries.push({ ...baseObj, id: `comm_${Date.now()}`, date });
+          showToast('Дорога / буфер сохранены');
+        }
+      }
+
+      selectedDate = date;
+      saveState();
+      closeCommuteModal();
+      renderCalendar();
+      renderDayTimeline();
+      if (activeTab === 'analytics') renderAnalytics();
+    }
+
+    // ==================== КОПИРОВАНИЕ И УДАЛЕНИЕ ЗАПИСЕЙ ====================
+    function openCopyModal(entryId) {
+      document.getElementById('copyEntryId').value = entryId;
+      const dObj = parseISODate(selectedDate);
+      dObj.setDate(dObj.getDate() + 1);
+      document.getElementById('copyTargetDate').value = toISODate(dObj);
+      document.getElementById('copyModal').classList.remove('hidden');
+      document.getElementById('copyModal').classList.add('flex');
+    }
+
+    function closeCopyModal() {
+      document.getElementById('copyModal').classList.add('hidden');
+      document.getElementById('copyModal').classList.remove('flex');
+    }
+
+    function confirmCopyEntry() {
+      const id = document.getElementById('copyEntryId').value;
+      const targetDate = document.getElementById('copyTargetDate').value;
+      const orig = state.entries.find(e => e.id === id);
+      if (!orig || !targetDate) return;
+
+      state.entries.push({ ...orig, id: `copy_${Date.now()}`, date: targetDate, isDemo: false });
+      saveState();
+      closeCopyModal();
+      renderCalendar();
+      renderDayTimeline();
+      showToast(`Скопировано на ${targetDate}`);
+    }
+
+    function deleteEntry(id) {
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveState();
+      renderCalendar();
+      renderDayTimeline();
+      if (activeTab === 'analytics') renderAnalytics();
+      showToast('Запись удалена');
+    }
+
+    // ==================== РАБОЧАЯ СХЕМА (СТАВКИ В zł И ДОРОГА ПО УМОЛЧАНИЮ) ====================
+    function renderRateColorPicker() {
+      const container = document.getElementById('colorPickerContainer');
+      container.innerHTML = WORK_COLORS.map(hex => `
+        <button type="button" onclick="selectRateColor('${hex}')" data-color="${hex}"
+          class="color-swatch w-7 h-7 rounded-full border-2 border-transparent transition-transform hover:scale-110"
+          style="background-color: ${hex}"></button>
+      `).join('');
+    }
+
+    function selectRateColor(hex) {
+      document.getElementById('rateColor').value = hex;
+      document.querySelectorAll('.color-swatch').forEach(btn => {
+        btn.style.borderColor = btn.dataset.color === hex ? '#ffffff' : 'transparent';
+      });
+    }
+
+    function applyIntervalPreset(minutes) {
+      document.getElementById('rateIntervalMinutes').value = minutes;
+      syncIntervalPresetUI();
+      updateRateConverter();
+    }
+
+    function focusCustomInterval() {
+      const input = document.getElementById('rateIntervalMinutes');
+      input.focus();
+      input.select();
+      syncIntervalPresetUI(true);
+    }
+
+    function onIntervalInput() {
+      syncIntervalPresetUI();
+      updateRateConverter();
+    }
+
+    function syncIntervalPresetUI(forceCustom = false) {
+      const val = parseInt(document.getElementById('rateIntervalMinutes').value, 10);
+      const presets = [60, 45, 30, 1];
+      const activeKey = (!forceCustom && presets.includes(val)) ? String(val) : 'custom';
+
+      document.querySelectorAll('.interval-preset-btn').forEach(btn => {
+        btn.className = btn.dataset.preset === activeKey
+          ? 'interval-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold border border-emerald-400 bg-emerald-500 text-slate-950 transition'
+          : 'interval-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-300 transition';
+      });
+    }
+
+    function openRateModal(rateToEdit = null) {
+      const modal = document.getElementById('rateModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (rateToEdit) {
+        document.getElementById('rateModalTitle').textContent = 'Редактировать источник дохода';
+        document.getElementById('rateId').value = rateToEdit.id;
+        document.getElementById('rateName').value = rateToEdit.name;
+        document.getElementById('rateAmount').value = rateToEdit.amount;
+        document.getElementById('rateIntervalMinutes').value = rateToEdit.intervalMinutes || 60;
+        document.getElementById('rateDefaultBufferBefore').value = rateToEdit.defaultBufferBefore || 0;
+        document.getElementById('rateDefaultBufferAfter').value = rateToEdit.defaultBufferAfter || 0;
+        document.getElementById('rateReason').value = rateToEdit.reason || '';
+        selectRateColor(rateToEdit.color || WORK_COLORS[0]);
+      } else {
+        document.getElementById('rateModalTitle').textContent = 'Новый источник дохода';
+        document.getElementById('rateId').value = '';
+        document.getElementById('rateName').value = '';
+        document.getElementById('rateAmount').value = '';
+        document.getElementById('rateIntervalMinutes').value = 60;
+        document.getElementById('rateDefaultBufferBefore').value = 0;
+        document.getElementById('rateDefaultBufferAfter').value = 0;
+        document.getElementById('rateReason').value = '';
+        selectRateColor(WORK_COLORS[state.rates.length % WORK_COLORS.length]);
+      }
+
+      syncIntervalPresetUI();
+      updateRateConverter();
+    }
+
+    function closeRateModal() {
+      document.getElementById('rateModal').classList.add('hidden');
+      document.getElementById('rateModal').classList.remove('flex');
+    }
+
+    function updateRateConverter() {
+      const amount = parseFloat(document.getElementById('rateAmount').value) || 0;
+      const interval = Math.max(1, parseInt(document.getElementById('rateIntervalMinutes').value, 10) || 60);
+
+      const per1 = amount / interval;
+      const per45 = per1 * 45;
+      const per60 = per1 * 60;
+
+      document.getElementById('eq1Min').textContent = `${per1.toFixed(2)} zł`;
+      document.getElementById('eq45Min').textContent = `${per45.toFixed(2)} zł`;
+      document.getElementById('eq60Min').textContent = `${per60.toFixed(2)} zł`;
+    }
+
+    function saveRate(event) {
+      event.preventDefault();
+      const id = document.getElementById('rateId').value;
+      const name = document.getElementById('rateName').value.trim();
+      const color = document.getElementById('rateColor').value;
+      const amount = parseFloat(document.getElementById('rateAmount').value);
+      const intervalMinutes = parseInt(document.getElementById('rateIntervalMinutes').value, 10);
+      const defaultBufferBefore = Math.max(0, parseInt(document.getElementById('rateDefaultBufferBefore').value, 10) || 0);
+      const defaultBufferAfter = Math.max(0, parseInt(document.getElementById('rateDefaultBufferAfter').value, 10) || 0);
+      const reason = document.getElementById('rateReason').value.trim();
+
+      if (isNaN(amount) || amount < 0 || isNaN(intervalMinutes) || intervalMinutes < 1) {
+        showToast('Проверьте сумму ставки и интервал минут', 'error');
+        return;
+      }
+
+      const rateObj = {
+        id: id || `rate_${Date.now()}`,
+        name,
+        color,
+        amount,
+        intervalMinutes,
+        defaultBufferBefore,
+        defaultBufferAfter,
+        reason,
+        isDemo: false
+      };
+
+      if (id) {
+        const idx = state.rates.findIndex(r => r.id === id);
+        if (idx !== -1) state.rates[idx] = rateObj;
+        showToast('Источник дохода обновлён');
+      } else {
+        state.rates.push(rateObj);
+        showToast('Источник дохода добавлен');
+      }
+
+      saveState();
+      closeRateModal();
+      renderRates();
+      renderCalendar();
+      renderDayTimeline();
+    }
+
+    function deleteRate(id) {
+      state.rates = state.rates.filter(r => r.id !== id);
+      saveState();
+      renderRates();
+      renderCalendar();
+      renderDayTimeline();
+      showToast('Источник дохода удалён');
+    }
+
+    function renderRates() {
+      const grid = document.getElementById('ratesGrid');
+      if (state.rates.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-10 text-center bg-slate-900 rounded-2xl border border-slate-800 text-slate-400">Добавьте первый источник дохода</div>`;
+        return;
+      }
+
+      grid.innerHTML = state.rates.map(r => {
+        const per1 = r.amount / r.intervalMinutes;
+        const per45 = per1 * 45;
+        const per60 = per1 * 60;
+
+        const matching = state.entries.filter(e => e.type === 'work' && e.rateId === r.id);
+        let totalEarned = 0;
+        matching.forEach(e => { totalEarned += calculateEntryEarnings(e); });
+
+        return `
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-5 flex flex-col justify-between relative overflow-hidden">
+            <div class="h-1.5 w-full absolute top-0 left-0" style="background-color: ${r.color}"></div>
+            <div>
+              <div class="flex items-start justify-between gap-2 mt-1">
+                <h3 class="font-extrabold text-base sm:text-lg text-white">${escapeHtml(r.name)}</h3>
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30 shrink-0">
+                  ${formatIntervalLabel(r.intervalMinutes)}
+                </span>
+              </div>
+
+              <div class="mt-3 p-3 rounded-xl bg-slate-950 border border-slate-800 tabular-nums">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs font-semibold text-emerald-400">Чистая ставка:</span>
+                  <span class="text-xl font-extrabold text-emerald-400">${Number(r.amount).toFixed(2)} zł <span class="text-xs font-normal text-slate-400">/ ${formatIntervalLabel(r.intervalMinutes)}</span></span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-800 flex justify-between gap-1">
+                  <span>1м: <strong class="text-slate-200">${per1.toFixed(2)} zł</strong></span>
+                  <span>45м: <strong class="text-slate-200">${per45.toFixed(2)} zł</strong></span>
+                  <span>1ч: <strong class="text-slate-200">${per60.toFixed(2)} zł</strong></span>
+                </div>
+              </div>
+
+              ${(r.defaultBufferBefore > 0 || r.defaultBufferAfter > 0) ? `
+                <div class="mt-2.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs font-semibold text-amber-300 tabular-nums">
+                  🚌 Дорога по умолчанию: ДО ${r.defaultBufferBefore} мин • ПОСЛЕ ${r.defaultBufferAfter} мин
+                </div>
+              ` : ''}
+
+              ${r.reason ? `
+                <div class="mt-2.5 text-xs text-slate-300 leading-relaxed">
+                  <span class="text-slate-400 font-medium">Почему ставка:</span> ${escapeHtml(r.reason)}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+              <div class="text-xs text-slate-400 tabular-nums">
+                Заработано: <strong class="text-emerald-400">${formatMoney(totalEarned)}</strong>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick='openRateModal(${JSON.stringify(r).replace(/'/g, "&apos;")})'
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">Изменить</button>
+                <button onclick="deleteRate('${r.id}')"
+                  class="px-2.5 py-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15 text-xs font-semibold transition">Удалить</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== АНАЛИТИКА И ИТОГИ ====================
+    function setAnalyticsPeriod(period) {
+      analyticsPeriod = period;
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        btn.className = btn.dataset.period === period
+          ? 'period-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 text-slate-950 transition'
+          : 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+      });
+      const customBox = document.getElementById('customDateRangeBox');
+      if (period === 'custom') {
+        customBox.classList.remove('hidden');
+        if (!document.getElementById('analyticsStartDate').value) {
+          document.getElementById('analyticsStartDate').value = `${currentViewYear}-${String(currentViewMonth + 1).padStart(2, '0')}-01`;
+          document.getElementById('analyticsEndDate').value = selectedDate;
+        }
+      } else {
+        customBox.classList.add('hidden');
+      }
+      renderAnalytics();
+    }
+
+    function getFilteredAnalyticsRange() {
+      if (analyticsPeriod === 'day') return { start: selectedDate, end: selectedDate };
+      if (analyticsPeriod === 'week') {
+        const d = parseISODate(selectedDate);
+        const day = d.getDay();
+        const diffToMon = (day === 0 ? -6 : 1 - day);
+        const mon = new Date(d);
+        mon.setDate(d.getDate() + diffToMon);
+        const sun = new Date(mon);
+        sun.setDate(mon.getDate() + 6);
+        return { start: toISODate(mon), end: toISODate(sun) };
+      }
+      if (analyticsPeriod === 'month') {
+        const y = currentViewYear;
+        const m = String(currentViewMonth + 1).padStart(2, '0');
+        const lastDay = new Date(y, currentViewMonth + 1, 0).getDate();
+        return { start: `${y}-${m}-01`, end: `${y}-${m}-${String(lastDay).padStart(2, '0')}` };
+      }
+      if (analyticsPeriod === 'custom') {
+        return {
+          start: document.getElementById('analyticsStartDate').value || '0000-01-01',
+          end: document.getElementById('analyticsEndDate').value || '9999-12-31'
+        };
+      }
+      return { start: '0000-01-01', end: '9999-12-31' };
+    }
+
+    function renderAnalytics() {
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        btn.className = btn.dataset.period === analyticsPeriod
+          ? 'period-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 text-slate-950 transition'
+          : 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+      });
+
+      const range = getFilteredAnalyticsRange();
+      const entriesInRange = state.entries.filter(e => e.date >= range.start && e.date <= range.end);
+
+      let totalEarned = 0;
+      let totalWorkMins = 0, totalWorkCommuteMins = 0, totalAllCommuteMins = 0, totalPersonalMins = 0;
+
+      const byRate = {};
+      state.rates.forEach(r => {
+        byRate[r.id] = { rate: r, shifts: 0, workMins: 0, commuteMins: 0, earned: 0 };
+      });
+
+      const byPersonal = {};
+
+      entriesInRange.forEach(e => {
+        const dur = getEntryDurationMins(e.startTime, e.endTime);
+        const span = getFullSpanWithBuffers(e);
+        const bufMins = Math.max(0, span.coreStart - span.fullStart) + Math.max(0, span.fullEnd - span.coreEnd);
+
+        if (e.type === 'work') {
+          const earned = calculateEntryEarnings(e);
+          totalEarned += earned;
+          totalWorkMins += dur;
+          totalWorkCommuteMins += bufMins;
+          totalAllCommuteMins += bufMins;
+
+          const key = byRate[e.rateId] ? e.rateId : 'other';
+          if (!byRate[key]) {
+            byRate[key] = { rate: { name: 'Другие ставки', color: '#64748b' }, shifts: 0, workMins: 0, commuteMins: 0, earned: 0 };
+          }
+          byRate[key].shifts++;
+          byRate[key].workMins += dur;
+          byRate[key].commuteMins += bufMins;
+          byRate[key].earned += earned;
+        } else if (e.type === 'personal') {
+          totalPersonalMins += dur;
+          totalAllCommuteMins += bufMins;
+          const k = (e.title || 'Занятие').trim();
+          if (!byPersonal[k]) byPersonal[k] = { title: k, icon: e.icon || '🏋️', color: e.color || '#4f46e5', mins: 0, count: 0 };
+          byPersonal[k].mins += dur;
+          byPersonal[k].count++;
+        } else if (e.type === 'commute') {
+          totalAllCommuteMins += dur;
+          const k = `🚌 ${e.title || 'Дорога'}`;
+          if (!byPersonal[k]) byPersonal[k] = { title: e.title || 'Дорога', icon: '🚌', color: '#f59e0b', mins: 0, count: 0 };
+          byPersonal[k].mins += dur;
+          byPersonal[k].count++;
+        }
+      });
+
+      const uniqueDates = new Set(entriesInRange.map(e => e.date));
+      if (analyticsPeriod === 'day') uniqueDates.add(selectedDate);
+      let totalFreeMins = 0;
+      uniqueDates.forEach(d => { totalFreeMins += computeDayTimeStats(d).freeMins; });
+      const avgFreeMins = uniqueDates.size > 0 ? Math.round(totalFreeMins / uniqueDates.size) : 0;
+
+      document.getElementById('statTotalEarned').textContent = formatMoney(totalEarned);
+      const pureHourly = totalWorkMins > 0 ? (totalEarned / (totalWorkMins / 60)) : 0;
+      document.getElementById('statPureHourly').textContent = `Номинально: ${formatMoney(pureHourly)} / ч`;
+
+      const totalWorkAndCommute = totalWorkMins + totalWorkCommuteMins;
+      const realHourly = totalWorkAndCommute > 0 ? (totalEarned / (totalWorkAndCommute / 60)) : 0;
+      document.getElementById('statRealHourly').textContent = `${formatMoney(realHourly)} / ч`;
+      document.getElementById('statTotalOccupiedWork').textContent = `Работа + дорога: ${formatDuration(totalWorkAndCommute)}`;
+
+      document.getElementById('statTotalWorkTime').textContent = formatDuration(totalWorkMins);
+      document.getElementById('statTotalCommuteTime').textContent = `Дорога и буфер: ${formatDuration(totalAllCommuteMins)}`;
+
+      document.getElementById('statTotalFreeTime').textContent = formatDuration(totalFreeMins);
+      document.getElementById('statAvgFreeTime').textContent = `Дела: ${formatDurationShort(totalPersonalMins)} • Ср. своб: ${formatDurationShort(avgFreeMins)}/день`;
+
+      // Таблица источников дохода с расчётом реальной ставки с учётом дороги
+      const tbody = document.getElementById('analyticsSourcesTableBody');
+      const rows = Object.values(byRate).filter(x => x.shifts > 0 || x.workMins > 0).sort((a, b) => b.earned - a.earned);
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">За выбранный период рабочих смен не найдено</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map(row => {
+          const pureH = row.workMins > 0 ? (row.earned / (row.workMins / 60)) : 0;
+          const totalMins = row.workMins + row.commuteMins;
+          const realH = totalMins > 0 ? (row.earned / (totalMins / 60)) : 0;
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-3 pr-3 font-bold text-white">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${row.rate.color}"></span>
+                  <span>${escapeHtml(row.rate.name)}</span>
+                </div>
+              </td>
+              <td class="py-3 px-2 font-semibold text-slate-300">${row.shifts}</td>
+              <td class="py-3 px-2 font-semibold text-slate-200">${formatDurationShort(row.workMins)}</td>
+              <td class="py-3 px-2 text-amber-400 font-semibold">${formatDurationShort(row.commuteMins)}</td>
+              <td class="py-3 px-2 font-extrabold text-emerald-400">${formatMoney(row.earned)}</td>
+              <td class="py-3 px-2 font-semibold text-slate-300">${formatMoney(pureH)}/ч</td>
+              <td class="py-3 pl-2 font-extrabold text-sky-400">${formatMoney(realH)}/ч</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Разбивка по тренировкам и делам
+      const persBox = document.getElementById('analyticsPersonalBreakdown');
+      const pList = Object.values(byPersonal).sort((a, b) => b.mins - a.mins);
+      if (pList.length === 0) {
+        persBox.innerHTML = `<p class="text-sm text-slate-400 py-4 text-center">Занятий и дороги за этот период нет</p>`;
+      } else {
+        const totalPMins = pList.reduce((acc, x) => acc + x.mins, 0);
+        persBox.innerHTML = pList.map(item => {
+          const pct = totalPMins > 0 ? Math.round((item.mins / totalPMins) * 100) : 0;
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
+                <span class="font-bold text-slate-200">${escapeHtml(item.icon)} ${escapeHtml(item.title)} (${item.count})</span>
+                <span class="font-extrabold text-indigo-300 tabular-nums">${formatDurationShort(item.mins)}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-950 overflow-hidden">
+                <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${item.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Журнал записей
+      const listBox = document.getElementById('analyticsEntriesList');
+      const sorted = [...entriesInRange].sort((a, b) => b.date.localeCompare(a.date) || timeToMinutes(b.startTime) - timeToMinutes(a.startTime));
+      if (sorted.length === 0) {
+        listBox.innerHTML = `<p class="text-sm text-slate-400 py-4 text-center">Записей нет</p>`;
+      } else {
+        listBox.innerHTML = sorted.map(e => {
+          const dur = getEntryDurationMins(e.startTime, e.endTime);
+          const span = getFullSpanWithBuffers(e);
+          const buf = e.type === 'commute' ? dur : (Math.max(0, span.coreStart - span.fullStart) + Math.max(0, span.fullEnd - span.coreEnd));
+
+          if (e.type === 'work') {
+            const rate = state.rates.find(r => r.id === e.rateId);
+            const earned = calculateEntryEarnings(e);
+            return `
+              <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800 text-xs">
+                <div class="flex justify-between font-bold text-white">
+                  <span>${e.date} • ${e.startTime}–${e.endTime}</span>
+                  <span class="text-emerald-400 tabular-nums">+${formatMoney(earned)}</span>
+                </div>
+                <div class="text-slate-300 font-semibold mt-1">${escapeHtml(rate ? rate.name : 'Работа')} (${dur}м${buf > 0 ? `, дорога ${buf}м` : ''})</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800 text-xs">
+              <div class="flex justify-between font-bold">
+                <span class="text-white">${e.date} • ${e.startTime}–${e.endTime}</span>
+                <span class="${e.type === 'commute' ? 'text-amber-400' : 'text-indigo-300'} tabular-nums">${dur} мин</span>
+              </div>
+              <div class="font-semibold text-slate-300 mt-1">${e.type === 'commute' ? '🚌' : escapeHtml(e.icon || '🏋️')} ${escapeHtml(e.title || '')}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function exportCSV() {
+      const range = getFilteredAnalyticsRange();
+      const entries = state.entries
+        .filter(e => e.date >= range.start && e.date <= range.end)
+        .sort((a, b) => a.date.localeCompare(b.date) || timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+      const headers = ['Дата', 'Тип', 'Название', 'Начало', 'Конец', 'Чистых минут', 'Дорога/буфер (мин)', 'Чистый заработок (zł)', 'Заметка'];
+      const rows = entries.map(e => {
+        const mins = getEntryDurationMins(e.startTime, e.endTime);
+        const span = getFullSpanWithBuffers(e);
+        const buf = e.type === 'commute' ? mins : (Math.max(0, span.coreStart - span.fullStart) + Math.max(0, span.fullEnd - span.coreEnd));
+
+        if (e.type === 'work') {
+          const rate = state.rates.find(r => r.id === e.rateId);
+          const earned = calculateEntryEarnings(e);
+          return [
+            e.date, 'Работа', `"${(rate ? rate.name : 'Ставка').replace(/"/g, '""')}"`,
+            e.startTime, e.endTime, mins, buf,
+            earned.toFixed(2),
+            `"${[e.rateReason, e.note].filter(Boolean).join(' | ').replace(/"/g, '""')}"`
+          ].join(';');
+        }
+        return [
+          e.date, e.type === 'commute' ? 'Дорога/буфер' : 'Тренировка / дело',
+          `"${(e.title || '').replace(/"/g, '""')}"`,
+          e.startTime, e.endTime, mins, buf, '0.00',
+          `"${(e.note || '').replace(/"/g, '""')}"`
+        ].join(';');
+      });
+
+      const blob = new Blob(['\uFEFF' + [headers.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `grafik_i_dohod_pln_${todayStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV отчёт скачан');
+    }
+
+    // ==================== НАСТРОЙКИ И РЕЗЕРВНЫЕ КОПИИ ====================
+    function openSettingsModal() {
+      document.getElementById('settingDayStart').value = minutesToTime(state.dayStartMins);
+      document.getElementById('settingDayEnd').value = state.dayEndMins === 1440 ? '23:59' : minutesToTime(state.dayEndMins);
+      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById('settingsModal').classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+      document.getElementById('settingsModal').classList.remove('flex');
+    }
+
+    function saveSettings() {
+      const sMins = timeToMinutes(document.getElementById('settingDayStart').value || '07:00');
+      const endVal = document.getElementById('settingDayEnd').value || '23:00';
+      const eMins = endVal === '23:59' ? 1440 : timeToMinutes(endVal);
+      if (eMins <= sMins) {
+        showToast('Конец дня должен быть позже начала дня', 'error');
+        return;
+      }
+      state.dayStartMins = sMins;
+      state.dayEndMins = eMins;
+      saveState();
+      closeSettingsModal();
+      renderCalendar();
+      renderDayTimeline();
+      showToast('Настройки сохранены');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `grafik_dohod_backup_${todayStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Резервная копия JSON скачана');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || !Array.isArray(imported.rates) || !Array.isArray(imported.entries)) {
+            throw new Error('Неверный формат');
+          }
+          state = {
+            freeTimeMode: imported.freeTimeMode === '24h' ? '24h' : 'active',
+            deductCommute: imported.deductCommute !== undefined ? Boolean(imported.deductCommute) : true,
+            dayStartMins: typeof imported.dayStartMins === 'number' ? imported.dayStartMins : 420,
+            dayEndMins: typeof imported.dayEndMins === 'number' ? imported.dayEndMins : 1380,
+            hasDemoData: Boolean(imported.hasDemoData),
+            rates: imported.rates.map(normalizeRate),
+            entries: imported.entries
+          };
+          saveState();
+          closeSettingsModal();
+          renderCalendar();
+          renderDayTimeline();
+          if (activeTab === 'rates') renderRates();
+          if (activeTab === 'analytics') renderAnalytics();
+          showToast('Данные восстановлены из резервной копии');
+        } catch (err) {
+          showToast('Ошибка импорта файла', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // ==================== TOAST УВЕДОМЛЕНИЯ ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : 'bg-emerald-600';
+      toast.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-bold animate-fade-in border border-white/10 max-w-[90vw]`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
